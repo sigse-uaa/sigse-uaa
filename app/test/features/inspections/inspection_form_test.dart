@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sigse/core/models/user.dart';
 import 'package:sigse/core/network/api_client.dart';
-import 'package:sigse/features/inspections/inspection_form_page.dart';
-import 'package:sigse/features/inspections/inspection_form_state.dart';
+import 'package:sigse/features/inspections/presentation/inspection_form_page.dart';
+import 'package:sigse/features/inspections/state/inspection_form_state.dart';
 
 const inspection = <String, dynamic>{
   'id': 42,

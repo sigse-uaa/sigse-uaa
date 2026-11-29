@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/network/api_client.dart';
-import '../../core/network/api_exception.dart';
-import '../auth/state/auth_provider.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
+import '../../auth/state/auth_provider.dart';
 import 'inspection_form_page.dart';
-import 'inspection_form_state.dart';
+import '../state/inspection_form_state.dart';
 
+/// Listado temporal hasta D3 (#11), que conservará las acciones de crear y editar.
 class InspectionsPage extends StatefulWidget {
   const InspectionsPage({super.key});
 

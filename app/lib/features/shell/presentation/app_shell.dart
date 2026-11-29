@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/state/auth_provider.dart';
 import '../../home/presentation/home_page.dart';
-import '../../inspections/inspections_page.dart';
+import '../../inspections/presentation/inspections_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});

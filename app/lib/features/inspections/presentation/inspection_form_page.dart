@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/network/api_client.dart';
-import '../../core/network/api_exception.dart';
-import 'inspection_form_state.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
+import '../state/inspection_form_state.dart';
 
 class InspectionFormPage extends StatefulWidget {
   const InspectionFormPage({

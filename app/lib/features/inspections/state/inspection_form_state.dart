@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../core/models/user.dart';
-import '../../core/network/api_client.dart';
-import '../../core/network/api_exception.dart';
+import '../../../core/models/user.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 
 enum InspectionField {
   title('Título', limit: 150, required: true),

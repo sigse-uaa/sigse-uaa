@@ -4,7 +4,7 @@ import 'package:sigse/core/network/api_exception.dart';
 import 'package:sigse/features/auth/data/auth_repository.dart';
 import 'package:sigse/features/auth/data/session_store.dart';
 import 'package:sigse/features/auth/state/auth_provider.dart';
-import 'package:sigse/features/inspections/inspection_form_state.dart';
+import 'package:sigse/features/inspections/state/inspection_form_state.dart';
 
 import '../../support/fakes.dart';
 

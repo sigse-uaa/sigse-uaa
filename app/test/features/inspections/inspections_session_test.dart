@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sigse/app.dart';
 import 'package:sigse/core/storage/storage_keys.dart';
 import 'package:sigse/features/auth/presentation/login_page.dart';
-import 'package:sigse/features/inspections/inspection_form_page.dart';
+import 'package:sigse/features/inspections/presentation/inspection_form_page.dart';
 
 import '../../support/fakes.dart';
 
