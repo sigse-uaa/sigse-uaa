@@ -16,14 +16,6 @@ import 'package:sigse/features/auth/state/auth_provider.dart';
 
 import '../../../support/fakes.dart';
 
-/// Almacenamiento cuyo borrado falla (disco lleno, plataforma caída...).
-class _FailingRemoveStorage extends LocalStorage {
-  _FailingRemoveStorage(super.preferences);
-
-  @override
-  Future<void> remove(String key) => Future.error(Exception('disco'));
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,11 +29,15 @@ void main() {
     MockClientHandler handler, {
     Map<String, Object> saved = const {},
     bool failingRemove = false,
+    bool silentFailure = false,
   }) async {
     lastRequest = null;
     storage = await fakeStorage(saved);
-    if (failingRemove) {
-      storage = _FailingRemoveStorage(await SharedPreferences.getInstance());
+    if (failingRemove || silentFailure) {
+      storage = FailingRemoveStorage(
+        await SharedPreferences.getInstance(),
+        silent: silentFailure,
+      );
     }
     api = fakeApi((request) {
       lastRequest = request;
@@ -426,6 +422,58 @@ void main() {
       expect(closed, isTrue);
       expect(auth.isAuthenticated, isFalse);
       expect(api.token, isNull);
+    });
+
+    Future<AuthProvider> reopenApp() async {
+      final reopened = AuthProvider(
+        repository: AuthRepository(api),
+        sessionStore: SessionStore(await reopenStorage()),
+        apiClient: fakeApi(loginOk),
+      );
+      await reopened.restoreSession();
+      return reopened;
+    }
+
+    test('tras el logout, al reabrir la app no vuelve a entrar', () async {
+      await setUpAuth(loginOk, saved: savedSession(), failingRemove: true);
+      await auth.restoreSession();
+      captureReportedErrors();
+
+      await auth.logout();
+      final reopened = await reopenApp();
+
+      expect(reopened.isAuthenticated, isFalse);
+      expect(reopened.isRestoring, isFalse);
+    });
+
+    test('igual si el disco rechaza el borrado en silencio (false)', () async {
+      await setUpAuth(loginOk, saved: savedSession(), silentFailure: true);
+      await auth.restoreSession();
+      final reported = captureReportedErrors();
+
+      await auth.logout();
+      final reopened = await reopenApp();
+
+      expect(reopened.isAuthenticated, isFalse);
+      expect(reported, isNotEmpty);
+    });
+
+    test('tras un 401, al reabrir la app no vuelve a entrar', () async {
+      await setUpAuth(loginOk, saved: savedSession(), failingRemove: true);
+      await auth.restoreSession();
+      captureReportedErrors();
+
+      await auth.handleApiError(
+        const ApiException(
+          message: 'Tu sesión expiró o no es válida.',
+          statusCode: 401,
+          code: 'INVALID_TOKEN',
+        ),
+        sessionId: auth.sessionId,
+      );
+      final reopened = await reopenApp();
+
+      expect(reopened.isAuthenticated, isFalse);
     });
 
     test('al abrir la app no se queda cargando', () async {

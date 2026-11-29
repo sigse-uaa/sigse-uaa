@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sigse/app.dart';
 import 'package:sigse/core/storage/storage_keys.dart';
 import 'package:sigse/features/auth/presentation/login_page.dart';
@@ -210,5 +211,31 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byType(LoginPage), findsNothing);
     expect(storage.readString(StorageKeys.token), 'jwt-nuevo');
+  });
+
+  testWidgets('cerrar sesión y reabrir la app aunque falle el borrado', (
+    tester,
+  ) async {
+    await fakeStorage(savedSession());
+    final storage = FailingRemoveStorage(await SharedPreferences.getInstance());
+    final api = fakeApi((_) async => jsonResponse(statsBody()));
+
+    await tester.pumpWidget(SigseApp(storage: storage, apiClient: api));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShell), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNotNull); // el fallo se reporta
+    expect(find.byType(LoginPage), findsOneWidget);
+
+    // Reabrir la app: una instancia nueva que lee lo que quedó en disco.
+    final reopened = await reopenStorage();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(SigseApp(storage: reopened, apiClient: api));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
   });
 }

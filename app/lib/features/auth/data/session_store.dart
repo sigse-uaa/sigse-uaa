@@ -30,12 +30,40 @@ class SessionStore {
 
   /// Borra la sesión y la caché del usuario. No usa `LocalStorage.clear()`
   /// porque también borraría el tema y las categorías, que no son del usuario.
+  ///
+  /// Intenta todas las claves aunque una falle y al final lanza el primer
+  /// error. Si el token no se pudo borrar, lo deja vacío: [readToken] lo trata
+  /// como sin sesión, así la sesión cerrada no se restaura al reabrir la app.
   Future<void> clear({int? userId}) async {
-    await _storage.remove(StorageKeys.token);
-    await _storage.remove(StorageKeys.user);
+    final failures = <(Object, StackTrace)>[];
+
+    Future<bool> attempt(Future<bool> Function() change) async {
+      try {
+        if (await change()) {
+          return true;
+        }
+        // shared_preferences responde false (sin lanzar) si el disco falla.
+        throw StateError('El almacenamiento no guardó el cambio.');
+      } catch (error, stack) {
+        failures.add((error, stack));
+        return false;
+      }
+    }
+
+    if (!await attempt(() => _storage.remove(StorageKeys.token))) {
+      await attempt(() => _storage.writeString(StorageKeys.token, ''));
+    }
+    await attempt(() => _storage.remove(StorageKeys.user));
     if (userId != null) {
-      await _storage.remove(StorageKeys.inspectionsCache(userId));
-      await _storage.remove(StorageKeys.lastSync(userId));
+      await attempt(
+        () => _storage.remove(StorageKeys.inspectionsCache(userId)),
+      );
+      await attempt(() => _storage.remove(StorageKeys.lastSync(userId)));
+    }
+
+    if (failures.isNotEmpty) {
+      final (error, stack) = failures.first;
+      Error.throwWithStackTrace(error, stack);
     }
   }
 }

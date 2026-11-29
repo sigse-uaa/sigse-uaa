@@ -76,3 +76,22 @@ Map<String, dynamic> statsBody({int total = 0, int pendingAssignedToMe = 0}) {
     },
   };
 }
+
+/// Almacenamiento cuyo borrado falla y deja todo en disco: lanza un error o,
+/// con [silent], responde `false` como hace `shared_preferences` en Android.
+class FailingRemoveStorage extends LocalStorage {
+  FailingRemoveStorage(super.preferences, {this.silent = false});
+
+  final bool silent;
+
+  @override
+  Future<bool> remove(String key) {
+    return silent ? Future.value(false) : Future.error(Exception('disco'));
+  }
+}
+
+/// Simula cerrar y volver a abrir la app: lee de nuevo lo que quedó en disco.
+Future<LocalStorage> reopenStorage() {
+  SharedPreferences.resetStatic();
+  return LocalStorage.create();
+}
