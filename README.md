@@ -130,6 +130,20 @@ flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.50:3000/a
 
 En debug/profile Android se permite HTTP local; en release usa HTTPS.
 
+#### Crear y editar inspecciones (A2)
+
+Con el backend y MySQL en ejecución, inicia sesión con una cuenta del seed y
+abre **Inspecciones**. Selecciona **Nueva inspección**, captura los datos y guarda.
+La app confirma el folio y el estado que devuelve el servidor. Usa el botón
+**Editar** de una inspección que tu rol y el estado permitan modificar.
+
+La prueba de integración de Flutter crea, edita y cancela una inspección en la
+API indicada. Ejecútala desde `app` con una base de pruebas cargada con el seed.
+
+```bash
+flutter test --dart-define=A2_TEST_API_URL=http://localhost:3000/api test/features/inspections/inspection_form_integration_test.dart
+```
+
 ### 4.2 Base compartida ya disponible
 
 Edson mantiene `app/lib/core/`. Diana y Alonso pueden consumirla desde sus módulos:
