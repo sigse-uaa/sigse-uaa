@@ -115,7 +115,10 @@ Formato de error del backend:
 
 - `LocalStorage` (envoltura de `shared_preferences`, **ya implementada** en `core/storage/`) y,
   sobre ella, `SessionStore` (`features/auth/data/session_store.dart`), que guarda token y
-  usuario y, al cerrar sesión, borra también la caché de ese usuario.
+  usuario y, al cerrar sesión, borra también la caché de ese usuario. Si el disco no deja borrar
+  el token, lo deja vacío para que la sesión cerrada no se restaure al reabrir la app; aun así
+  la sesión se cierra en memoria y el fallo se reporta en la consola. `LocalStorage.remove` y
+  `writeString` devuelven `false` si el disco no guardó el cambio (pasa en Android).
   Las claves están en `StorageKeys` (`core/storage/storage_keys.dart`); no escribir claves a mano:
   - `auth_token`, `auth_user`, `theme_mode`.
   - `inspections_cache_<userId>` (`StorageKeys.inspectionsCache(id)`): últimos resultados JSON.
