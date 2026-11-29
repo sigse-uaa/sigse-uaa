@@ -15,7 +15,8 @@ class LocalStorage {
     return _preferences.getString(key);
   }
 
-  Future<void> writeString(String key, String value) {
+  /// Devuelve `false` si el disco no guardó el cambio (pasa en Android).
+  Future<bool> writeString(String key, String value) {
     return _preferences.setString(key, value);
   }
 
@@ -40,7 +41,8 @@ class LocalStorage {
     return _preferences.setString(key, jsonEncode(value));
   }
 
-  Future<void> remove(String key) {
+  /// Devuelve `false` si el disco no borró la clave (pasa en Android).
+  Future<bool> remove(String key) {
     return _preferences.remove(key);
   }
 
