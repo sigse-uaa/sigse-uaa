@@ -3,7 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../data/inspection_device_resources.dart';
+import '../data/inspection_photo.dart';
 import '../state/inspection_form_state.dart';
+import '../state/inspection_submission.dart';
+import 'inspection_measurements.dart';
+import 'inspection_photo_input.dart';
 
 class InspectionFormPage extends StatefulWidget {
   const InspectionFormPage({
@@ -11,11 +16,13 @@ class InspectionFormPage extends StatefulWidget {
     required this.api,
     required this.handleApiError,
     this.inspection,
+    this.resources,
   });
 
   final ApiClient api;
   final Future<bool> Function(ApiException) handleApiError;
   final Map<String, dynamic>? inspection;
+  final InspectionDeviceResources? resources;
 
   @override
   State<InspectionFormPage> createState() => _InspectionFormPageState();
@@ -23,6 +30,14 @@ class InspectionFormPage extends StatefulWidget {
 
 class _InspectionFormPageState extends State<InspectionFormPage> {
   final _key = GlobalKey<FormState>();
+  final _photoDescription = TextEditingController();
+  late final _resources = widget.resources ?? InspectionDeviceResources();
+  late final _submission = InspectionSubmission(
+    widget.api,
+    widget.handleApiError,
+  );
+  InspectionPhoto? _photo;
+  bool _pickingPhoto = false;
   late final _controllers = {
     for (final field in InspectionField.values)
       field: TextEditingController(
@@ -67,6 +82,7 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
 
   @override
   void dispose() {
+    _photoDescription.dispose();
     for (final controller in _controllers.values) {
       controller.dispose();
     }
@@ -83,13 +99,27 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
       );
       return;
     }
-    final result = await state.save(
-      state.payload(
-        {for (final entry in _controllers.entries) entry.key: entry.value.text},
-        _categoryId!,
-        _priority,
-      ),
+    final pending = _submission.submit(
+      save: () {
+        final payload = state.payload(
+          {
+            for (final entry in _controllers.entries)
+              entry.key: entry.value.text,
+          },
+          _categoryId!,
+          _priority,
+        );
+        if (payload.isEmpty && _photo != null && widget.inspection != null) {
+          return Future.value(widget.inspection);
+        }
+        return state.save(payload);
+      },
+      photo: _photo,
+      description: _photoDescription.text,
     );
+    setState(() {});
+    final result = await pending;
+    if (mounted) setState(() {});
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (result != null) {
       Navigator.pop(context, result);
@@ -105,6 +135,15 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
         }
       });
     }
+  }
+
+  void _fillMeasurement(
+    InspectionField field,
+    String value,
+    InspectionFormState state,
+  ) {
+    _controllers[field]!.text = value;
+    state.clearFieldError(field.name);
   }
 
   Widget _field(InspectionField field, InspectionFormState state) {
@@ -135,8 +174,10 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
       child: Consumer<InspectionFormState>(
         builder: (context, state, _) {
           final categories = _categories;
+          final saved = _submission.saved;
+          final busy = _submission.busy || state.saving;
           return PopScope(
-            canPop: !state.saving,
+            canPop: !busy && saved == null,
             child: Scaffold(
               appBar: AppBar(
                 title: Text(
@@ -155,78 +196,127 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _field(InspectionField.title, state),
-                          _field(InspectionField.description, state),
-                          if (_catalogError case final error?) ...[
-                            Text(error),
-                            TextButton(
-                              onPressed: _loadCategories,
-                              child: const Text('Reintentar categorías'),
-                            ),
-                          ] else if (categories == null)
-                            const LinearProgressIndicator()
-                          else ...[
-                            DropdownButtonFormField<int>(
-                              initialValue: _categoryId,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Categoría *',
+                          if (saved == null) ...[
+                            _field(InspectionField.title, state),
+                            _field(InspectionField.description, state),
+                            if (_catalogError case final error?) ...[
+                              Text(error),
+                              TextButton(
+                                onPressed: _loadCategories,
+                                child: const Text('Reintentar categorías'),
                               ),
-                              items: [
-                                for (final category in categories)
-                                  DropdownMenuItem(
-                                    value: category['id'] as int,
-                                    child: Text(
-                                      category['name'] as String,
-                                      overflow: TextOverflow.ellipsis,
+                            ] else if (categories == null)
+                              const LinearProgressIndicator()
+                            else ...[
+                              DropdownButtonFormField<int>(
+                                initialValue: _categoryId,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Categoría *',
+                                ),
+                                items: [
+                                  for (final category in categories)
+                                    DropdownMenuItem(
+                                      value: category['id'] as int,
+                                      child: Text(
+                                        category['name'] as String,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  ),
+                                ],
+                                onChanged: state.saving
+                                    ? null
+                                    : (value) {
+                                        _categoryId = value;
+                                        state.clearFieldError('categoryId');
+                                      },
+                                validator: (value) => value == null
+                                    ? 'Selecciona una categoría activa.'
+                                    : null,
+                                forceErrorText: state.fieldErrors['categoryId'],
+                              ),
+                              if (categories.isEmpty)
+                                const Text(
+                                  'No hay categorías activas disponibles.',
+                                ),
+                            ],
+                            DropdownButtonFormField<String>(
+                              initialValue: _priority,
+                              decoration: const InputDecoration(
+                                labelText: 'Prioridad',
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'baja',
+                                  child: Text('Baja'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'media',
+                                  child: Text('Media'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'alta',
+                                  child: Text('Alta'),
+                                ),
                               ],
                               onChanged: state.saving
                                   ? null
                                   : (value) {
-                                      _categoryId = value;
-                                      state.clearFieldError('categoryId');
+                                      _priority = value!;
+                                      state.clearFieldError('priority');
                                     },
-                              validator: (value) => value == null
-                                  ? 'Selecciona una categoría activa.'
-                                  : null,
-                              forceErrorText: state.fieldErrors['categoryId'],
+                              forceErrorText: state.fieldErrors['priority'],
                             ),
-                            if (categories.isEmpty)
-                              const Text(
-                                'No hay categorías activas disponibles.',
+                            for (final field in InspectionField.values.skip(2))
+                              _field(field, state),
+                            InspectionMeasurements(
+                              resources: _resources,
+                              enabled: !busy,
+                              onLocation: (location) {
+                                _fillMeasurement(
+                                  InspectionField.latitude,
+                                  location.latitude.toStringAsFixed(7),
+                                  state,
+                                );
+                                _fillMeasurement(
+                                  InspectionField.longitude,
+                                  location.longitude.toStringAsFixed(7),
+                                  state,
+                                );
+                              },
+                              onTilt: (angle) => _fillMeasurement(
+                                InspectionField.tiltDegrees,
+                                angle.toStringAsFixed(2),
+                                state,
                               ),
-                          ],
-                          DropdownButtonFormField<String>(
-                            initialValue: _priority,
-                            decoration: const InputDecoration(
-                              labelText: 'Prioridad',
                             ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'baja',
-                                child: Text('Baja'),
+                          ] else
+                            Text('Inspección ${saved['folio']} guardada.'),
+                          if (_resources.supportsGallery)
+                            InspectionPhotoInput(
+                              key: const ValueKey('inspection-photo'),
+                              resources: _resources,
+                              description: _photoDescription,
+                              enabled: !busy,
+                              onPhoto: (photo) =>
+                                  setState(() => _photo = photo),
+                              onPicking: (picking) =>
+                                  setState(() => _pickingPhoto = picking),
+                            ),
+                          if (_submission.uploadError case final error?)
+                            Text(
+                              error,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
                               ),
-                              DropdownMenuItem(
-                                value: 'media',
-                                child: Text('Media'),
+                            ),
+                          if (saved != null && !busy)
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, saved),
+                              child: const Text(
+                                'Terminar sin adjuntar la foto',
                               ),
-                              DropdownMenuItem(
-                                value: 'alta',
-                                child: Text('Alta'),
-                              ),
-                            ],
-                            onChanged: state.saving
-                                ? null
-                                : (value) {
-                                    _priority = value!;
-                                    state.clearFieldError('priority');
-                                  },
-                            forceErrorText: state.fieldErrors['priority'],
-                          ),
-                          for (final field in InspectionField.values.skip(2))
-                            _field(field, state),
+                            ),
                           const SizedBox(height: 24),
                           if (state.error case final error?)
                             Text(
@@ -236,13 +326,21 @@ class _InspectionFormPageState extends State<InspectionFormPage> {
                               ),
                             ),
                           FilledButton(
-                            onPressed: state.saving || categories == null
+                            onPressed:
+                                busy ||
+                                    _pickingPhoto ||
+                                    (saved == null && categories == null) ||
+                                    (saved != null && _photo == null)
                                 ? null
                                 : () => _save(state),
                             child: Text(
-                              state.saving
-                                  ? 'Guardando…'
-                                  : 'Guardar inspección',
+                              busy
+                                  ? (state.saving
+                                        ? 'Guardando…'
+                                        : 'Subiendo foto…')
+                                  : (saved == null
+                                        ? 'Guardar inspección'
+                                        : 'Reintentar subida'),
                             ),
                           ),
                         ],

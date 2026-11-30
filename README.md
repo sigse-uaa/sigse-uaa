@@ -144,6 +144,35 @@ API indicada. Ejecútala desde `app` con una base de pruebas cargada con el seed
 flutter test --dart-define=A2_TEST_API_URL=http://localhost:3000/api test/features/inspections/inspection_form_integration_test.dart
 ```
 
+#### Fotos, ubicación e inclinación (A3)
+
+- En Android usa **Tomar foto** o **Elegir imagen**. En Chrome usa **Elegir
+  imagen**. Mantén presionada la miniatura para ampliarla. El formulario acepta
+  JPG, PNG, WebP y HEIC hasta 8 MiB, con una descripción opcional de hasta
+  255 caracteres.
+- Guarda la inspección para adjuntar la foto. Si la subida falla después de
+  guardar, usa **Reintentar subida** para adjuntarla a la misma inspección.
+- Pulsa **Usar mi ubicación** y comprueba las coordenadas y la precisión en
+  metros. En web abre la app desde localhost o HTTPS. Para probar la
+  recuperación, deniega el permiso, habilítalo en los ajustes y reintenta.
+- En Android abre **Medir inclinación**, apoya el dorso del teléfono sobre la
+  señal, con el borde superior hacia arriba y la pantalla hacia afuera, y
+  mantenlo quieto. Una señal vertical marca 0°. Pulsa **Capturar** para guardar
+  el valor en el formulario. Si el acelerómetro no está disponible, escribe
+  el ángulo manualmente.
+
+La prueba de integración anterior también verifica que MySQL conserve las
+coordenadas y la inclinación, y que la foto asociada se descargue con token.
+
+Dependencias de A3. `image_picker` abre la cámara o el selector de imágenes.
+`permission_handler` gestiona el permiso de cámara y los ajustes de Android.
+`geolocator` obtiene la posición y su precisión, y `sensors_plus` proporciona
+el acelerómetro. `mime` identifica los formatos por contenido.
+`imcodec_native` e `imcodec` generan la vista previa de HEIC con un
+decodificador nativo en Android y WebAssembly en Chrome. Se sube el archivo
+original. La primera compilación nativa del decodificador requiere CMake y
+descarga y compila sus códecs.
+
 ### 4.2 Base compartida ya disponible
 
 Edson mantiene `app/lib/core/`. Diana y Alonso pueden consumirla desde sus módulos:
