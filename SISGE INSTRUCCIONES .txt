@@ -1,0 +1,20 @@
+﻿SIGSE — Cómo ejecutar la app Flutter en mi Samsung
+Probado el 30 de noviembre de 2026.
+
+1. Conecta el Samsung por USB, desbloquéalo y acepta el aviso de depuración USB si aparece.
+2. Abre PowerShell y pega estas cuatro líneas en la misma ventana:
+
+cd "$env:USERPROFILE\Desktop\Sigse\sigse-uaa\app"
+$env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe;$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:Path"
+$env:CMAKE_GENERATOR = 'Ninja'
+flutter run -d RFCY8110C9N
+
+3. Espera a que termine assembleDebug. Flutter instala y abre la app en el Samsung. Para la demostración, corre el comando con tiempo si la compilación tarda.
+
+Qué se cambió
+
+- En app/android/app/build.gradle.kts se puso compileSdk = 37 porque permission_handler_android pide ese SDK.
+- Se instalaron CMake y Ninja en Windows. La dependencia imcodec_native necesita compilar código nativo para Android. CMake estaba eligiendo NMake y fallaba al buscar nmake.exe.
+- Se configuró la caché temporal de CMake con Ninja y el NDK de Android. Las dos líneas con $env: hacen que PowerShell encuentre las herramientas y que CMake seleccione Ninja. Repítelas cuando abras una nueva terminal.
+
+Si algún día pruebas en otro celular, ejecuta flutter devices y sustituye RFCY8110C9N por el ID que aparezca.
