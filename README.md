@@ -173,6 +173,29 @@ decodificador nativo en Android y WebAssembly en Chrome. Se sube el archivo
 original. La primera compilación nativa del decodificador requiere CMake y
 descarga y compila sus códecs.
 
+##### Compilar A3 para Android desde Windows
+
+Instala Android SDK Platform 37 desde el SDK Manager. El proyecto compila
+contra esa versión porque la usa `permission_handler_android`. Ten disponibles
+también el NDK de Android, CMake y Ninja.
+
+Si CMake se detiene con `nmake.exe` no encontrado, verifica que PowerShell
+encuentre Ninja y selecciona ese generador en la misma terminal desde la que
+vas a ejecutar Flutter. Si `Get-Command ninja` falla, instala Ninja, agrégalo
+al `PATH` y abre PowerShell de nuevo.
+
+```powershell
+Get-Command ninja -ErrorAction Stop
+$env:CMAKE_GENERATOR = 'Ninja'
+flutter devices
+flutter run -d <ID_DEL_DISPOSITIVO> --dart-define=API_BASE_URL=http://<IP_LAN_DEL_BACKEND>:3000/api
+```
+
+Ejecuta Flutter desde `app` y sustituye los marcadores por el ID que devuelva
+`flutter devices` y la IP de la computadora que ejecuta el backend. Si CMake
+sigue usando NMake por una compilación previa, ejecuta `flutter clean` y
+`flutter pub get` desde `app` antes de volver a iniciar la app.
+
 ### 4.2 Base compartida ya disponible
 
 Edson mantiene `app/lib/core/`. Diana y Alonso pueden consumirla desde sus módulos:
