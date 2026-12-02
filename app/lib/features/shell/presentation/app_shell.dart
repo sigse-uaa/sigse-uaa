@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/state/auth_provider.dart';
 import '../../home/presentation/home_page.dart';
-import '../../inspections/presentation/inspections_page.dart';
+import '../../inspections/presentation/inspection_list_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -39,7 +39,7 @@ class _AppShellState extends State<AppShell> {
     final isWide = MediaQuery.sizeOf(context).width >= 720;
     final body = switch (_selectedIndex) {
       0 => const HomePage(),
-      1 => const InspectionsPage(),
+      1 => const InspectionListPage(),
       _ => const EmptyState(
         icon: Icons.person_outline,
         title: 'Perfil',

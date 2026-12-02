@@ -19,11 +19,13 @@ void main() {
     ) async {
       final storage = await fakeStorage(savedSession());
       final (status, code) = entry.value;
+      var categoryRequests = 0;
       final api = fakeApi((request) async {
         expect(request.headers['authorization'], 'Bearer jwt');
         final path = request.url.path;
         if (path.endsWith('/stats/summary')) return jsonResponse(statsBody());
-        if (path.endsWith('/categories') && entry.key != 'categorías') {
+        if (path.endsWith('/categories') &&
+            (++categoryRequests == 1 || entry.key != 'categorías')) {
           return jsonResponse({
             'data': [
               {'id': 1, 'name': 'Evacuación'},

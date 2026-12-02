@@ -12,6 +12,7 @@ import 'features/auth/presentation/login_page.dart';
 import 'features/auth/presentation/register_page.dart';
 import 'features/auth/state/auth_provider.dart';
 import 'features/home/data/stats_repository.dart';
+import 'features/inspections/data/inspections_repository.dart';
 import 'features/shell/presentation/app_shell.dart';
 
 class SigseApp extends StatefulWidget {
@@ -66,6 +67,10 @@ class _SigseAppState extends State<SigseApp> {
         ChangeNotifierProvider<AuthProvider>.value(value: _auth),
         Provider<StatsRepository>(
           create: (_) => StatsRepository(widget.apiClient),
+        ),
+        Provider<InspectionsRepository>(
+          create: (_) =>
+              InspectionsRepository(widget.apiClient, widget.storage),
         ),
       ],
       child: MaterialApp(

@@ -72,6 +72,19 @@
 
 **Dueño:** Diana (D3) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
+Con el seed cargado, combina una búsqueda con estado, prioridad y categoría.
+Con una cuenta de operador, comprueba también «Creadas por mí» y «Asignadas a
+mí». Para el paso 5, usa el gesto de recarga o «Actualizar inspecciones».
+Guarda una captura de cada paso como `prueba-9.3-paso-N-fecha.png`.
+
+Ejecución local en Chrome con la API y el seed de MySQL, 2 de diciembre de 2026.
+
+1. [Listado cargado con red](evidencia/prueba-9.3-paso-1-2026-12-02.png).
+2. [Aplicación abierta después de activar DevTools Offline](evidencia/prueba-9.3-paso-2-2026-12-02.png).
+3. [Listado con caché y aviso al volver a la pestaña](evidencia/prueba-9.3-paso-3-2026-12-02.png).
+4. [Intento de crear con aviso de conexión](evidencia/prueba-9.3-paso-4-2026-12-02.png).
+5. [Listado actualizado con la conexión restaurada](evidencia/prueba-9.3-paso-5-2026-12-02.png).
+
 ### 9.4 Recursos móviles
 
 | Recurso | Acción | Resultado esperado | Plataforma |
