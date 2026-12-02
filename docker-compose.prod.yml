@@ -1,0 +1,61 @@
+# Producción (E4): MySQL, API y Caddy en un solo servidor.
+# Uso en el servidor: docker compose -f docker-compose.prod.yml up -d --build
+# Lee el .env de esta carpeta (ver la sección de despliegue del README).
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Falta DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:?Falta DB_NAME}
+      MYSQL_USER: ${DB_USER:?Falta DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Solo el esquema. El seed de demostración no se carga en producción.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      # Por TCP: durante la inicialización MySQL no escucha en la red.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      PORT: "3000"
+      UPLOAD_DIR: /app/uploads
+      CORS_ORIGIN: https://${DOMAIN:?Falta DOMAIN}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app/build/web:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  mysql_data:
+  uploads:
+  caddy_data:
+  caddy_config:
