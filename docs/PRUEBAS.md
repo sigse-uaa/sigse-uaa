@@ -93,10 +93,13 @@ Ejecución local en Chrome con la API y el seed de MySQL, 2 de diciembre de 2026
 | Galería | Elegir imagen existente | Se adjunta y sube | Android/Web |
 | Geolocalización | Obtener ubicación | Lat/lng y precisión visibles | Android/Web |
 | Permisos | Denegar cámara/ubicación | Mensaje explicativo y opción de reintentar | Android |
-| Mapa | Ver ubicación en detalle | Marcador en OSM | Android/Web |
+| Ubicación | Abrir una inspección con y sin coordenadas | El detalle muestra latitud y longitud o indica que faltan | Android/Web |
+| Fotos del detalle | Abrir una foto real y ampliar con dos dedos. Abrir una inspección del seed con una foto inexistente | La foto real carga con la sesión activa y admite zoom. La foto inexistente muestra «Foto no disponible» | Android/Web |
 | Acelerómetro | Medir inclinación de la señal | Ángulo mostrado y guardado (`tilt_degrees`) | Android |
 | Gestos | Pull-to-refresh, swipe, long-press | Acciones funcionan sin errores | Android |
-| Animaciones | Abrir detalle / cambiar estado | Transiciones fluidas | Todas |
+| Animaciones | Abrir detalle / cambiar estado | Transición Hero del título al abrir el detalle y transiciones fluidas al cambiar estado | Todas |
+
+Para D4, abrir desde el listado una inspección del seed y otra creada desde la app. Verificar los datos y el orden del historial. Al solicitar una inspección ajena con una cuenta general, comprobar el mensaje de 403. Para un ID inexistente, comprobar el mensaje de 404. En ambos casos, la flecha superior debe volver al listado.
 
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
