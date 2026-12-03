@@ -84,7 +84,10 @@ código (`features/home/presentation/home_page.dart`); seguirla en todos los mó
   - Ancho < 720 px: `NavigationBar` inferior.
   - Ancho ≥ 720 px: `NavigationRail` lateral.
 - Detalle y formulario se abren con `Navigator.push` y reciben el `Inspection` o `id`.
-- El panel de operador solo aparece para rol `operador`.
+- La pestaña **Panel** solo aparece para el rol `operador`: reutiliza el listado
+  (`InspectionListPage`) y permite deslizar una tarjeta para cancelarla (con confirmación).
+- Las acciones de estado viven en `InspectionActions`, dentro del detalle: solo se muestran las
+  válidas para el estado y el rol (el usuario general solo cancela sus pendientes).
 
 ### 2.4 Red y errores
 
@@ -344,8 +347,10 @@ sequenceDiagram
 
 ### 5.3 Finalización
 
-1. Operador abre el panel y elige “Finalizar”.
-2. UI muestra formulario obligatorio: resultado de revisión y condición final.
+1. Operador abre la inspección desde el panel y elige “Finalizar”.
+2. UI muestra formulario obligatorio: resultado de revisión y condición final. El botón no se
+   habilita hasta que el resultado tenga 10 caracteres (sin contar espacios de los extremos) y
+   haya condición.
 3. `PATCH /inspections/:id/status` con `{ status: "finalizada", reviewResult, finalCondition }`.
 4. Servicio valida regla, actualiza fechas y registra historial.
 5. Si falta algo → `422`; la UI muestra el error y no cierra el caso.
