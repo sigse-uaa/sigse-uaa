@@ -52,9 +52,16 @@
 operador) compartieron una inspección en MySQL. El usuario la creó; el operador
 la asignó, inició y finalizó. El usuario consultó el historial y recibió HTTP
 `200` con `pendiente → asignada → en_proceso → finalizada`. La ejecución de
-los siete pasos con web y Android físicos está pendiente. `adb devices -l`
-no mostró dispositivos conectados. Las capturas, el video y las firmas se
-registrarán cuando se ejecute esa prueba.
+los siete pasos con web y Android físicos está pendiente.
+
+**Avance en dispositivos del 2026-12-03.** Se completó el paso 2 en un Android
+físico conectado por USB. La app de prueba inició sesión como
+`Operador Demo 1` y mostró el dashboard con el seed de la API local.
+Para instalarla en paralelo se usó una copia temporal con un identificador
+separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
+omitida. La web quedó disponible en la PC. Los pasos 1 y 3–7, las demás
+capturas, el video y las firmas están pendientes.
+[Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
 
 ### 9.2 Persistencia
 
