@@ -103,6 +103,8 @@ Para D4, abrir desde el listado una inspección del seed y otra creada desde la 
 
 En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección. Abrirla desde el listado, tocar la miniatura y comprobar que la foto se puede ampliar.
 
+Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una inspección pendiente y asignarla, iniciarla y finalizarla. En cada paso el estado cambia con una animación y el historial agrega el movimiento. Deslizar a la izquierda una tarjeta del panel pide confirmación y la cancela.
+
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
 ### 9.5 Validaciones y reglas
@@ -116,6 +118,7 @@ En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección
 | Ver ajeno | Usuario intenta `GET /inspections/:id` de otro | `403` |
 | Transición inválida | `pendiente → finalizada` | `422` |
 | Regla de negocio | Finalizar sin `review_result` | `422` + mensaje claro |
+| Regla en la app | Finalizar con resultado de menos de 10 caracteres o sin condición | Botón «Finalizar» deshabilitado y la regla visible |
 | Condición inválida | `finalCondition: "excelente"` | `422` |
 | Archivo grande | Imagen > 8 MB | `413` |
 | Tipo no permitido | `.exe` | `415` |
