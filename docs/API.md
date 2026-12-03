@@ -143,7 +143,8 @@ Reglas: nombre 3–120, correo válido, contraseña ≥ 8 con al menos una letra
 | `401` | `INVALID_TOKEN` | Token malformado, expirado, firmado con otro secreto, o usuario inexistente |
 | `403` | `FORBIDDEN` | El rol no puede realizar la operación |
 
-El correo se normaliza (sin espacios y en minúsculas) tanto en el registro como en el login.
+El registro y el login recortan los espacios de los extremos del correo y lo
+convierten a minúsculas.
 La contraseña admite hasta 72 **bytes** (límite de bcrypt): con acentos o emojis caben menos de 72 caracteres.
 
 ### `GET /auth/me` — autenticado
@@ -160,7 +161,9 @@ La contraseña admite hasta 72 **bytes** (límite de bcrypt): con acentos o emoj
 
 ### `GET /users` — operador
 
-Lista usuarios activos. Filtros: `?role=operador`, `?q=texto`.
+Lista usuarios activos, ordenados por nombre e ID. `role` acepta `usuario` u
+`operador` y `q` busca una coincidencia parcial en el nombre o correo.
+Un usuario general recibe **403 `FORBIDDEN`**.
 
 ```json
 {
@@ -172,7 +175,8 @@ Lista usuarios activos. Filtros: `?role=operador`, `?q=texto`.
 
 ### `GET /users/me` — autenticado
 
-Igual que `/auth/me`.
+Devuelve **200** con un objeto `user` que contiene `id`, `name`, `email` y
+`role`, igual que `GET /auth/me`. Aplica las mismas reglas de sesión y cuenta activa.
 
 ### `PATCH /users/me` — autenticado
 
@@ -180,12 +184,20 @@ Igual que `/auth/me`.
 { "name": "Nombre actualizado", "currentPassword": "...", "newPassword": "Nueva123!" }
 ```
 
-Todos los campos son opcionales. Si se cambia la contraseña, se exige `currentPassword`.
-**200** con el usuario actualizado.
+Envía `name` de 3 a 120 caracteres tras recortar los extremos, el par
+`currentPassword` y `newPassword`, o ambos cambios. Un objeto vacío o una
+contraseña enviada sin su par devuelve **422 `VALIDATION_ERROR`**. La contraseña
+nueva debe tener al menos 8 caracteres, una letra y un número, y ocupar como
+máximo 72 bytes en UTF-8. Una contraseña actual incorrecta también devuelve
+**422 `VALIDATION_ERROR`**. Si la contraseña almacenada cambió durante la
+operación, devuelve **409 `PROFILE_UPDATE_CONFLICT`**.
+
+**200** con `{ "user": { ... } }`. La respuesta incluye id, nombre, correo y rol.
 
 ### `POST /users` — operador
 
-Crea un operador.
+Crea un operador. Aplica las validaciones del registro y el servidor fija
+el rol `operador`. Un usuario general recibe **403 `FORBIDDEN`**.
 
 ```json
 { "name": "Nuevo Operador", "email": "operador3@example.com", "password": "Operador123!" }
@@ -227,7 +239,8 @@ Devuelve categorías activas. `?includeInactive=true` solo para operador.
 
 ### `DELETE /categories/:id` — operador
 
-Baja lógica (`is_active = 0`). **204**. No borra inspecciones históricas.
+Baja lógica (`is_active = 0`). Devuelve **204**, incluso si el ID válido ya
+no está activo o no existe. Las inspecciones históricas se conservan.
 
 ---
 
@@ -423,12 +436,16 @@ Body según transición:
 | `asignada` | `cancelada` | operador |
 | `en_proceso` | `cancelada` | operador |
 
-**Regla:** para `finalizada`, `reviewResult` debe tener al menos 10 caracteres y
-`finalCondition` debe ser `buena`, `regular`, `mala` o `reemplazada`. Si falta algo → **422**.
+**Regla:** para `finalizada`, `reviewResult` debe tener al menos 10 caracteres
+después de recortar los espacios de los extremos y `finalCondition` debe ser
+`buena`, `regular`, `mala` o `reemplazada`. Si falta un campo o el resultado es
+demasiado corto, devuelve **422 `FINALIZATION_REQUIRED_FIELDS`**. Una condición
+fuera del catálogo devuelve **422 `VALIDATION_ERROR`**.
 
 **200** con la inspección actualizada en `data` (mismos campos que el detalle, pero sin
 `evidences` ni `history`; para verlos, usa `GET /inspections/:id`). **403** rol no permitido. **422** transición
-inválida o regla incumplida. Al asignar, el destino debe ser un operador activo. Cada cambio
+inválida (`INVALID_TRANSITION`) o regla incumplida. Al asignar, el destino debe
+ser un operador activo (`INVALID_ASSIGNEE` en caso contrario). Cada cambio
 se guarda junto con su historial en una transacción. La cancelación conserva la inspección y
 sus datos.
 
@@ -438,7 +455,7 @@ sus datos.
 
 | Campo | Tipo | Requerido | Descripción |
 | --- | --- | --- | --- |
-| `file` | archivo | sí | Imagen JPG/PNG/WebP/HEIC o PDF, ≤ 8 MB |
+| `file` | archivo | sí | Imagen JPG/PNG/WebP/HEIC/HEIF o PDF, hasta 8 388 608 bytes |
 | `description` | texto | no | Nota breve |
 
 **201**
@@ -526,34 +543,43 @@ no traen archivos en disco.
 
 ## 9. Ejemplos con `curl`
 
+Usa una base local recién inicializada con el seed, Bash, `curl`, Node.js y
+un PNG real llamado `senal.png` en el directorio actual. Define
+`SEED_PASSWORD` con la contraseña demo indicada en el README. El último ejemplo finaliza la
+inspección 3 del seed. Para repetirlo, usa otra copia del seed o una inspección
+que esté en `en_proceso`.
+
 ```bash
-BASE=http://localhost:3000/api
+set -euo pipefail
+BASE="${BASE:-http://localhost:3000/api}"
 
 # Login
-TOKEN=$(curl -s -X POST "$BASE/auth/login" \
+TOKEN=$(SEED_PASSWORD="$SEED_PASSWORD" node -p 'JSON.stringify({email:"operador1@example.com",password:process.env.SEED_PASSWORD})' |
+  curl -fsS -X POST "$BASE/auth/login" \
   -H 'Content-Type: application/json' \
-  -d '{"email":"operador1@example.com","password":"SigseDemo2026!"}' | jq -r .token)
+  --data-binary @- |
+  node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).token')
 
 # Listar inspecciones
-curl -s "$BASE/inspections?status=pendiente&page=1&limit=10" \
-  -H "Authorization: Bearer $TOKEN" | jq
+curl -fsS "$BASE/inspections?status=pendiente&page=1&limit=10" \
+  -H "Authorization: Bearer $TOKEN"
 
 # Crear inspección
-curl -s -X POST "$BASE/inspections" \
+curl -fsS -X POST "$BASE/inspections" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Señal dañada","description":"La lámpara no enciende","categoryId":1,"priority":"alta","latitude":21.9131,"longitude":-102.3157}' | jq
+  -d '{"title":"Señal dañada","description":"La lámpara no enciende","categoryId":1,"priority":"alta","latitude":21.9131,"longitude":-102.3157}'
 
 # Subir evidencia (la inspección 3 del seed está en_proceso)
-curl -s -X POST "$BASE/inspections/3/evidences" \
+curl -fsS -X POST "$BASE/inspections/3/evidences" \
   -H "Authorization: Bearer $TOKEN" \
-  -F "file=@senal.jpg" -F "description=Vista frontal" | jq
+  -F "file=@senal.png" -F "description=Vista frontal"
 
 # Finalizar (regla de negocio)
-curl -s -X PATCH "$BASE/inspections/3/status" \
+curl -fsS -X PATCH "$BASE/inspections/3/status" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"status":"finalizada","reviewResult":"Se reemplazó la señal y se verificó","finalCondition":"reemplazada"}' | jq
+  -d '{"status":"finalizada","reviewResult":"Se reemplazó la señal y se verificó","finalCondition":"reemplazada"}'
 ```
 
 ---

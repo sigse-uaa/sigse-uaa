@@ -99,7 +99,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | Identificador |
 | `name` | VARCHAR(120) | NOT NULL | Nombre completo |
-| `email` | VARCHAR(150) | NOT NULL, UNIQUE | Correo institucional |
+| `email` | VARCHAR(150) | NOT NULL, UNIQUE | Correo de la cuenta. La API valida su formato y lo normaliza a minúsculas. |
 | `password_hash` | VARCHAR(255) | NOT NULL | bcrypt (nunca texto plano) |
 | `role` | ENUM | NOT NULL, default `usuario` | `usuario` o `operador` |
 | `is_active` | BOOLEAN | NOT NULL, default 1 | Baja lógica |
@@ -126,7 +126,7 @@ Categorías iniciales (seed): `Evacuación`, `Rutas de circulación`, `Equipo co
 | Columna | Tipo | Restricciones | Descripción |
 | --- | --- | --- | --- |
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | Identificador |
-| `folio` | VARCHAR(24) | UNIQUE. Se genera con el año UTC y el ID dentro de la transacción de creación. | `SIG-2026-00001` |
+| `folio` | VARCHAR(24) | NULL, UNIQUE | Se genera con el año UTC y el ID dentro de la transacción de creación. Ejemplo: `SIG-2026-00001`. |
 | `title` | VARCHAR(150) | NOT NULL | Resumen del hallazgo |
 | `description` | TEXT | NOT NULL | Observaciones del usuario |
 | `category_id` | INT UNSIGNED | FK `categories.id`, NOT NULL | Clasificación |
@@ -157,13 +157,15 @@ CONSTRAINT chk_finalizacion CHECK (
 )
 ```
 
-La regla se valida también en el backend (doble defensa).
+MySQL exige que ambos campos estén presentes. El backend también exige un
+resultado de al menos 10 caracteres después de recortar los extremos y una
+condición del catálogo.
 
 ### 2.4 `evidences`
 
 | Columna | Tipo | Restricciones | Descripción |
 | --- | --- | --- | --- |
-| `id` | BIGINT UNSIGNED | PK | Identificador |
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | Identificador |
 | `inspection_id` | BIGINT UNSIGNED | FK, ON DELETE CASCADE | Inspección |
 | `uploaded_by` | BIGINT UNSIGNED | FK `users.id` | Autor de la carga |
 | `type` | ENUM | `foto` / `documento` | Tipo |
@@ -178,7 +180,7 @@ La regla se valida también en el backend (doble defensa).
 
 | Columna | Tipo | Restricciones | Descripción |
 | --- | --- | --- | --- |
-| `id` | BIGINT UNSIGNED | PK | Identificador |
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | Identificador |
 | `inspection_id` | BIGINT UNSIGNED | FK, ON DELETE CASCADE | Inspección |
 | `changed_by` | BIGINT UNSIGNED | FK `users.id` | Actor |
 | `action` | VARCHAR(40) | NOT NULL | `creacion`, `actualizacion`, `asignacion`, `cambio_estado`, `evidencia`, `cancelacion`, `finalizacion` |
@@ -187,7 +189,9 @@ La regla se valida también en el backend (doble defensa).
 | `comment` | TEXT | NULL | Motivo/nota |
 | `created_at` | TIMESTAMP | | Fecha |
 
-`inspection_history` es **append-only**: no se actualiza ni se borra desde la aplicación.
+La aplicación solo agrega filas a `inspection_history`. Las lee en orden
+ascendente de ID. El esquema conserva el borrado en cascada si se elimina
+la inspección directamente en MySQL.
 
 ---
 
@@ -215,10 +219,12 @@ pendiente  → asignada   → en_proceso → finalizada
 | `pendiente → cancelada` | dueño u operador | Sin restricciones adicionales |
 | `asignada → cancelada` | operador | — |
 | `en_proceso → cancelada` | operador | — |
-| Cualquier otra | — | `422` |
+| Transición fuera de la tabla | operador | `422 INVALID_TRANSITION` |
 
-Toda transición actualiza la fecha del hito, el estado y agrega una fila al historial dentro de
-una transacción.
+La API valida permisos antes de la transición. Un usuario general que intente
+cambiar una inspección ajena, o realizar una acción distinta de cancelar una
+pendiente propia, recibe `403 FORBIDDEN`. Cada transición válida actualiza la
+fecha del hito y el estado, y agrega una fila al historial en la misma transacción.
 
 ---
 
@@ -230,11 +236,13 @@ una transacción.
 | Ver sus inspecciones | ✅ | ✅ | Filtro por `created_by` |
 | Ver todas las inspecciones | ❌ | ✅ | — |
 | Crear inspección | ✅ | ✅ | Queda como dueño |
-| Editar inspección | ✅ solo si `pendiente` y es dueño | ✅ hasta antes de finalizar | Campos acotados |
-| Cancelar | ✅ solo si `pendiente` y es dueño | ✅ si no está finalizada | — |
+| Editar inspección | ✅ solo si `pendiente` y es dueño | ✅ en estados no terminales | Campos acotados |
+| Cancelar | ✅ solo si `pendiente` y es dueño | ✅ en estados no terminales | — |
 | Asignar / iniciar / finalizar | ❌ | ✅ | Regla de negocio |
 | Subir evidencia | ✅ dueño | ✅ | No en canceladas |
 | Administrar categorías | ❌ | ✅ | Baja lógica |
+| Ver o editar su perfil | ✅ | ✅ | La API permite editar el nombre y cambiar la contraseña |
+| Listar usuarios activos | ❌ | ✅ | Filtros por rol, nombre o correo |
 | Crear operadores | ❌ | ✅ | Evita escalada de privilegios |
 | Ver historial | ✅ dueño | ✅ | — |
 
@@ -260,7 +268,9 @@ INDEX fk_evidences_inspection (inspection_id)
 INDEX fk_evidences_users (uploaded_by)
 ```
 
-- Listados paginados (`LIMIT/OFFSET`) con `ORDER BY created_at DESC`.
+- Listados paginados (`LIMIT/OFFSET`). Por defecto, orden descendente por
+  `created_at` y por ID para desempatar. También se puede ordenar por fecha de
+  modificación o prioridad.
 - Búsqueda con `LIKE` sobre `title`, `folio`, `description`, `building`, `reference`.
 - Para volúmenes grandes, migrar búsqueda a `FULLTEXT`; no es necesario para la demo.
 
@@ -283,10 +293,11 @@ Credenciales demo en `README.md`. **Cambiarlas antes de publicar.**
 
 - `email` único y normalizado a minúsculas.
 - No se puede asignar a un usuario inactivo ni a un `usuario` general.
-- No se puede editar una inspección `finalizada` o `cancelada` (excepto operador para notas
-  internas, si se define).
-- No se puede borrar una categoría con inspecciones: se desactiva (`is_active = 0`).
-- No se puede borrar un usuario con inspecciones: se desactiva.
+- La API rechaza las ediciones a inspecciones `finalizada` o `cancelada`.
+- `DELETE /categories/:id` desactiva la categoría (`is_active = 0`), tenga o no
+  inspecciones. El historial conserva su referencia.
+- La API carece de una ruta para borrar usuarios. `users.is_active` admite la baja
+  lógica y las claves foráneas protegen los usuarios referenciados.
 - Las evidencias se pueden agregar en cualquier estado salvo `cancelada` (también en `finalizada`,
   para adjuntar la foto del resultado). El backend responde `422 INSPECTION_CANCELLED`.
 - `final_condition` es un catálogo cerrado; el backend rechaza otros valores.
