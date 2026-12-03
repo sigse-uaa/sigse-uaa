@@ -2,7 +2,7 @@
 {$DOMAIN} {
 	encode gzip
 
-	handle /api/* {
+	handle /api* {
 		reverse_proxy api:3000
 	}
 
@@ -11,6 +11,9 @@
 	}
 
 	handle {
+		# Los archivos de Flutter no cambian de nombre entre versiones: el navegador
+		# debe revalidarlos para no quedarse con la web anterior tras redesplegar.
+		header Cache-Control no-cache
 		root * /srv
 		try_files {path} /index.html
 		file_server
