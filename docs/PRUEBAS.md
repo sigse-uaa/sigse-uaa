@@ -59,9 +59,17 @@ físico conectado por USB. La app de prueba inició sesión como
 `Operador Demo 1` y mostró el dashboard con el seed de la API local.
 Para instalarla en paralelo se usó una copia temporal con un identificador
 separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
-omitida. La web quedó disponible en la PC. Los pasos 1 y 3–7, las demás
-capturas, el video y las firmas están pendientes.
+omitida.
 [Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
+
+Las capturas revisadas después muestran el folio `SIG-2026-00010` en la web
+y en Android, con los mismos datos, foto adjunta e historial de creación y
+evidencia. En la web figura como `pendiente` y en ambas vistas solo aparece
+la acción «Cancelar». Esto confirma la consulta del mismo registro en ambos
+dispositivos. Las capturas originales quedan fuera del repositorio porque
+incluyen una foto personal y coordenadas. Sigue pendiente documentar el flujo
+completo con el operador en Android, la actualización en la web, el video
+de la finalización y las firmas.
 
 ### 9.2 Persistencia
 
