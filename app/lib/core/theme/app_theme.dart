@@ -7,4 +7,12 @@ abstract final class AppTheme {
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
   );
+
+  static ThemeData get dark => ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.dark,
+    ),
+  );
 }

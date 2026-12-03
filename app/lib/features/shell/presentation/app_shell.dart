@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/empty_state.dart';
 import '../../auth/state/auth_provider.dart';
 import '../../home/presentation/home_page.dart';
 import '../../inspections/presentation/inspection_list_page.dart';
+import '../../profile/presentation/profile_page.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    super.key,
+    required this.themeMode,
+    required this.onThemeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final Future<bool> Function(ThemeMode) onThemeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -40,10 +47,9 @@ class _AppShellState extends State<AppShell> {
     final body = switch (_selectedIndex) {
       0 => const HomePage(),
       1 => const InspectionListPage(),
-      _ => const EmptyState(
-        icon: Icons.person_outline,
-        title: 'Perfil',
-        message: 'Aquí se integrará el perfil del usuario.',
+      _ => ProfilePage(
+        themeMode: widget.themeMode,
+        onThemeChanged: widget.onThemeChanged,
       ),
     };
 

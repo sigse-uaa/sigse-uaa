@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'core/navigation/app_routes.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/local_storage.dart';
+import 'core/storage/storage_keys.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/loading_view.dart';
 import 'features/auth/data/auth_repository.dart';
@@ -28,17 +29,32 @@ class SigseApp extends StatefulWidget {
 class _SigseAppState extends State<SigseApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   late final AuthProvider _auth;
+  late ThemeMode _themeMode;
   bool? _wasAuthenticated;
 
   @override
   void initState() {
     super.initState();
+    _themeMode = switch (widget.storage.readString(StorageKeys.themeMode)) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
     _auth = AuthProvider(
       repository: AuthRepository(widget.apiClient),
       sessionStore: SessionStore(widget.storage),
       apiClient: widget.apiClient,
     )..addListener(_onAuthChanged);
     _auth.restoreSession();
+  }
+
+  Future<bool> _changeTheme(ThemeMode mode) async {
+    final saved = await widget.storage.writeString(
+      StorageKeys.themeMode,
+      mode.name,
+    );
+    if (saved && mounted) setState(() => _themeMode = mode);
+    return saved;
   }
 
   /// Al entrar o salir de la sesión se cierran las pantallas apiladas encima
@@ -78,7 +94,9 @@ class _SigseAppState extends State<SigseApp> {
         title: 'SIGSE',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const _AuthGate(),
+        darkTheme: AppTheme.dark,
+        themeMode: _themeMode,
+        home: _AuthGate(themeMode: _themeMode, onThemeChanged: _changeTheme),
         routes: {AppRoutes.register: (_) => const RegisterPage()},
       ),
     );
@@ -87,14 +105,17 @@ class _SigseAppState extends State<SigseApp> {
 
 /// Rutas protegidas: sin sesión solo existen el login y el registro.
 class _AuthGate extends StatelessWidget {
-  const _AuthGate();
+  const _AuthGate({required this.themeMode, required this.onThemeChanged});
+
+  final ThemeMode themeMode;
+  final Future<bool> Function(ThemeMode) onThemeChanged;
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
     if (auth.isAuthenticated) {
-      return const AppShell();
+      return AppShell(themeMode: themeMode, onThemeChanged: onThemeChanged);
     }
     if (auth.isRestoring) {
       return const Scaffold(body: LoadingView());
