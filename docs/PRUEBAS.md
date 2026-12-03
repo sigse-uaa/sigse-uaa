@@ -67,9 +67,23 @@ y en Android, con los mismos datos, foto adjunta e historial de creación y
 evidencia. En la web figura como `pendiente` y en ambas vistas solo aparece
 la acción «Cancelar». Esto confirma la consulta del mismo registro en ambos
 dispositivos. Las capturas originales quedan fuera del repositorio porque
-incluyen una foto personal y coordenadas. Sigue pendiente documentar el flujo
-completo con el operador en Android, la actualización en la web, el video
-de la finalización y las firmas.
+incluyen una foto personal y coordenadas. Después, desde el Panel de Android,
+se asignó, inició y finalizó ese mismo folio. Se verificó en la API la
+secuencia `pendiente → asignada → en_proceso → finalizada`.
+
+**Videos revisados.** Una segunda ejecución usó el folio `SIG-2026-00012`
+con los dispositivos en orden inverso al de la tabla. La cuenta general lo
+creó desde Android con foto y ubicación, y el operador lo atendió desde la
+PC. El primer video muestra la creación en Android y la consulta en la PC.
+En el segundo, alrededor de 1:32, se ve la finalización en el historial de
+la PC. Hacia 1:48 se ve el mismo folio como `Finalizada` en Android. La API
+también devolvió `finalizada` para el folio.
+
+Los originales se conservan en la carpeta local de evidencias. El video de
+creación dura 2:14 y el del cambio de estado, 1:51. Se omiten del repositorio
+porque el material muestra coordenadas y la contraseña de la cuenta demo.
+Quedan pendientes las firmas y, si la revisión exige el orden de la tabla,
+el video del flujo que finaliza desde Android y se comprueba en la web.
 
 ### 9.2 Persistencia
 
