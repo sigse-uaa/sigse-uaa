@@ -17,6 +17,7 @@ class InspectionActions extends StatefulWidget {
     required this.inspection,
     required this.handleApiError,
     required this.onChanged,
+    this.enabled = true,
   });
 
   final ApiClient api;
@@ -25,6 +26,8 @@ class InspectionActions extends StatefulWidget {
 
   /// Se llama cuando el estado pudo cambiar, para recargar el detalle.
   final VoidCallback onChanged;
+
+  final bool enabled;
 
   @override
   State<InspectionActions> createState() => _InspectionActionsState();
@@ -54,7 +57,7 @@ class _InspectionActionsState extends State<InspectionActions> {
   }
 
   Future<void> _run(InspectionAction action) async {
-    if (_busy) return;
+    if (_busy || !widget.enabled) return;
     final body = await _requestBody(action);
     if (body == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -111,7 +114,7 @@ class _InspectionActionsState extends State<InspectionActions> {
   }
 
   Widget _button(InspectionAction action) {
-    final onPressed = _busy ? null : () => _run(action);
+    final onPressed = _busy || !widget.enabled ? null : () => _run(action);
     final label = Text(action.label);
     return switch (action) {
       InspectionAction.assign => FilledButton.icon(

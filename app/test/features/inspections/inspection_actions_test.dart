@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -29,10 +30,13 @@ class FakeBackend {
   final history = <Map<String, dynamic>>[
     {'action': 'creacion', 'newStatus': 'pendiente'},
   ];
-  int listRequests = 0;
 
   /// Si se define, responde al PATCH en lugar de aplicar el cambio.
   http.Response Function()? patchResponse;
+
+  /// Si se definen, el PATCH o el GET del detalle esperan a que se completen.
+  Completer<void>? patchGate;
+  Completer<void>? detailGate;
 
   Future<http.Response> handle(http.Request request) async {
     final path = request.url.path;
@@ -41,7 +45,6 @@ class FakeBackend {
     }
     if (path == '/api/categories') return jsonResponse({'data': []});
     if (path == '/api/inspections') {
-      listRequests++;
       return jsonResponse({
         'data': [current],
         'pagination': {'totalPages': 1},
@@ -60,6 +63,7 @@ class FakeBackend {
       expect(request.method, 'PATCH');
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       patches.add(body);
+      await patchGate?.future;
       final override = patchResponse;
       if (override != null) return override();
       history.add({
@@ -80,6 +84,7 @@ class FakeBackend {
       return jsonResponse({'data': current});
     }
     if (path == '/api/inspections/12') {
+      await detailGate?.future;
       return jsonResponse({
         'data': {...current, 'evidences': [], 'history': history},
       });
@@ -227,10 +232,8 @@ void main() {
     expect(badge('Finalizada'), findsOneWidget);
     expect(find.text('Acciones'), findsNothing);
 
-    final listRequests = backend.listRequests;
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(backend.listRequests, greaterThan(listRequests));
     expect(inCard('SIG-2026-00012 · Finalizada'), findsOneWidget);
   });
 
@@ -335,5 +338,49 @@ void main() {
     await tester.drag(find.text('Señal obstruida'), const Offset(-600, 0));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('salir del detalle mientras se guarda recarga el panel', (
+    tester,
+  ) async {
+    final backend = await openApp(tester, 'asignada', viaPanel: true);
+    await openDetail(tester);
+    final gate = backend.patchGate = Completer<void>();
+
+    await tester.tap(button('Iniciar'));
+    await tester.pump();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(inCard('SIG-2026-00012 · Asignada'), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(backend.patches, [
+      {'status': 'en_proceso'},
+    ]);
+    expect(inCard('SIG-2026-00012 · En proceso'), findsOneWidget);
+  });
+
+  testWidgets('las acciones siguen deshabilitadas mientras se recarga', (
+    tester,
+  ) async {
+    final backend = await openApp(tester, 'asignada');
+    await openDetail(tester);
+    final gate = backend.detailGate = Completer<void>();
+
+    await tester.tap(button('Iniciar'));
+    await tester.pump();
+    await tester.pump();
+    expect(backend.patches, [
+      {'status': 'en_proceso'},
+    ]);
+    expect(badge('Asignada'), findsOneWidget, reason: 'la recarga sigue');
+    expect(enabled(tester, button('Iniciar')), isFalse);
+    expect(enabled(tester, button('Cancelar')), isFalse);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(badge('En proceso'), findsOneWidget);
+    expect(enabled(tester, button('Finalizar')), isTrue);
   });
 }

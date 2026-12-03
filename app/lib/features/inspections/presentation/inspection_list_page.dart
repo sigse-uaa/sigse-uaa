@@ -190,7 +190,6 @@ class _InspectionListState extends State<_InspectionList> {
     final api = context.read<ApiClient>();
     final auth = context.read<AuthProvider>();
     final sessionId = auth.sessionId;
-    var changed = false;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => InspectionDetailPage(
@@ -199,11 +198,13 @@ class _InspectionListState extends State<_InspectionList> {
           title: '${row['title']}',
           handleApiError: (error) =>
               auth.handleApiError(error, sessionId: sessionId),
-          onChanged: () => changed = true,
+          // Puede llegar con el detalle ya cerrado: se recarga en ese momento.
+          onChanged: () {
+            if (mounted && auth.sessionId == sessionId) _load();
+          },
         ),
       ),
     );
-    if (mounted && changed && auth.sessionId == sessionId) await _load();
   }
 
   /// Siempre devuelve `false`: la tarjeta regresa a su lugar y la recarga

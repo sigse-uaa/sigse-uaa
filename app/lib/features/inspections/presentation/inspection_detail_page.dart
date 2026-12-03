@@ -55,11 +55,14 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
 
   /// Recarga sin quitar lo que ya se ve: el `FutureBuilder` conserva los datos
   /// anteriores mientras espera, y así el badge anima el cambio de estado.
+  /// Primero avisa al listado: la respuesta puede llegar cuando el detalle ya
+  /// se cerró, y entonces solo queda recargar el listado.
   void _statusChanged() {
+    widget.onChanged?.call();
+    if (!mounted) return;
     setState(() {
       _detail = _load();
     });
-    widget.onChanged?.call();
   }
 
   Widget _error(Object? error) {
@@ -167,6 +170,8 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
           inspection: detail,
           handleApiError: widget.handleApiError,
           onChanged: _statusChanged,
+          // Mientras se recarga, las acciones visibles son del estado anterior.
+          enabled: !refreshing,
         ),
         _heading('Ubicación'),
         Text('Edificio: ${detail['building'] ?? 'Sin dato'}'),
