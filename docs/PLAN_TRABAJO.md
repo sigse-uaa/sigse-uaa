@@ -137,10 +137,10 @@ todos tocan Flutter, API, pruebas y documentación.
 | --- | --- | ---: | --- | --- |
 | D1 | Modelo de datos: `schema.sql`, `seed.sql`, ER, índices, integridad y `docker-compose.yml` de desarrollo | 8 | E1 | Base carga limpia con `docker compose up -d db`; FKs/CHECK funcionan; seed reproducible con usuarios de prueba (contraseñas con hash bcrypt) documentados |
 | D2 | Backend de usuarios, roles y categorías (`/auth/me`, `/users`, `/categories`) + validaciones con Zod + tests | 6 | D1, A0, E6 | `/auth/me`, usuarios, roles y categorías probados con curl/supertest |
-| D3 | Listado Flutter con búsqueda, filtros, paginación y caché local/offline | 8 | E2, E6 | Lista datos reales; filtros; sin red muestra caché y aviso; evidencia de la prueba 9.3 (conexión interrumpida y restaurada) |
+| D3 | Listado Flutter con búsqueda, filtros, una página de hasta 50 registros y caché local/offline | 8 | E2, E6 | Lista datos reales; filtros; sin red muestra caché y aviso; evidencia de la prueba 9.3 (conexión interrumpida y restaurada) |
 | D4 | Detalle Flutter: datos, evidencias, historial y mapa | 6 | D3, A1 | Detalle completo, permisos correctos, historial visible |
 | D5 | Documentación de API/BD, pruebas de validaciones y prueba de comunicación 9.1 | 3 | D2 | `docs/API.md` actualizado; matriz de pruebas firmada; evidencia de la prueba 9.1 |
-| D6 | Perfil y preferencias en Flutter (editar nombre/contraseña, tema) | 2 | E3, D2 | Perfil editable contra `/users/me`; preferencia de tema persiste |
+| D6 | Perfil y preferencias en Flutter (editar nombre, tema y cerrar sesión) | 2 | E3, D2 | Perfil editable contra `/users/me`; preferencia de tema persiste |
 
 **Extra transversal:** revisa PRs de Edson y Alonso; apoya seed y consultas SQL.
 

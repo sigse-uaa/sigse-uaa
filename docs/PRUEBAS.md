@@ -72,6 +72,19 @@
 
 **Dueño:** Diana (D3) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
+Con el seed cargado, combina una búsqueda con estado, prioridad y categoría.
+Con una cuenta de operador, comprueba también «Creadas por mí» y «Asignadas a
+mí». Para el paso 5, usa el gesto de recarga o «Actualizar inspecciones».
+Guarda una captura de cada paso como `prueba-9.3-paso-N-fecha.png`.
+
+Ejecución local en Chrome con la API y el seed de MySQL, 2 de diciembre de 2026.
+
+1. [Listado cargado con red](evidencia/prueba-9.3-paso-1-2026-12-02.png).
+2. [Aplicación abierta después de activar DevTools Offline](evidencia/prueba-9.3-paso-2-2026-12-02.png).
+3. [Listado con caché y aviso al volver a la pestaña](evidencia/prueba-9.3-paso-3-2026-12-02.png).
+4. [Intento de crear con aviso de conexión](evidencia/prueba-9.3-paso-4-2026-12-02.png).
+5. [Listado actualizado con la conexión restaurada](evidencia/prueba-9.3-paso-5-2026-12-02.png).
+
 ### 9.4 Recursos móviles
 
 | Recurso | Acción | Resultado esperado | Plataforma |
@@ -80,10 +93,17 @@
 | Galería | Elegir imagen existente | Se adjunta y sube | Android/Web |
 | Geolocalización | Obtener ubicación | Lat/lng y precisión visibles | Android/Web |
 | Permisos | Denegar cámara/ubicación | Mensaje explicativo y opción de reintentar | Android |
-| Mapa | Ver ubicación en detalle | Marcador en OSM | Android/Web |
+| Ubicación | Abrir una inspección con y sin coordenadas | El detalle muestra latitud y longitud o indica que faltan | Android/Web |
+| Fotos del detalle | Abrir una foto real y ampliar con dos dedos. Abrir una inspección del seed con una foto inexistente | La foto real carga con la sesión activa y admite zoom. La foto inexistente muestra «Foto no disponible» | Android/Web |
 | Acelerómetro | Medir inclinación de la señal | Ángulo mostrado y guardado (`tilt_degrees`) | Android |
 | Gestos | Pull-to-refresh, swipe, long-press | Acciones funcionan sin errores | Android |
-| Animaciones | Abrir detalle / cambiar estado | Transiciones fluidas | Todas |
+| Animaciones | Abrir detalle / cambiar estado | Transición Hero del título al abrir el detalle y transiciones fluidas al cambiar estado | Todas |
+
+Para D4, abrir desde el listado una inspección del seed y otra creada desde la app. Verificar los datos y el orden del historial. Al solicitar una inspección ajena con una cuenta general, comprobar el mensaje de 403. Para un ID inexistente, comprobar el mensaje de 404. En ambos casos, la flecha superior debe volver al listado.
+
+En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección. Abrirla desde el listado, tocar la miniatura y comprobar que la foto se puede ampliar.
+
+Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una inspección pendiente y asignarla, iniciarla y finalizarla. En cada paso el estado cambia con una animación y el historial agrega el movimiento. Deslizar a la izquierda una tarjeta del panel pide confirmación y la cancela.
 
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
@@ -98,6 +118,7 @@
 | Ver ajeno | Usuario intenta `GET /inspections/:id` de otro | `403` |
 | Transición inválida | `pendiente → finalizada` | `422` |
 | Regla de negocio | Finalizar sin `review_result` | `422` + mensaje claro |
+| Regla en la app | Finalizar con resultado de menos de 10 caracteres o sin condición | Botón «Finalizar» deshabilitado y la regla visible |
 | Condición inválida | `finalCondition: "excelente"` | `422` |
 | Archivo grande | Imagen > 8 MB | `413` |
 | Tipo no permitido | `.exe` | `415` |
@@ -186,6 +207,13 @@ El backend no tiene linter; su verificación es `npm test`.
 | Formulario | validaciones, cámara, galería, GPS, acelerómetro, edición |
 | Panel operador | asignar, iniciar, finalizar (regla), cancelar |
 | Perfil | cambiar nombre, tema, cerrar sesión, limpiar caché |
+
+Para D6, abrir **Perfil** con una cuenta de prueba y comprobar el nombre,
+correo y rol. Intentar guardar un nombre de dos caracteres y verificar el
+mensaje junto al campo. Guardar un nombre válido y volver a **Inicio** para
+comprobar el saludo actualizado en la misma sesión. Elegir **Oscuro**,
+cerrar y volver a abrir la app, y comprobar que conserva el tema. Al cerrar
+sesión desde **Perfil**, debe aparecer el login con el tema elegido.
 
 ---
 

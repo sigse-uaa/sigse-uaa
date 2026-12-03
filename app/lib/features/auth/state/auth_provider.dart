@@ -24,6 +24,8 @@ class AuthProvider extends ChangeNotifier {
 
   final AuthRepository _repository;
   final SessionStore _sessionStore;
+  Future<void>? _profileSave;
+  bool _endingSession = false;
   final ApiClient _apiClient;
 
   AuthStatus _status = AuthStatus.loading;
@@ -114,12 +116,30 @@ class AuthProvider extends ChangeNotifier {
   /// Lo usa D6 al editar el perfil: la sesión guardada debe quedar al día.
   Future<void> updateUser(User user) async {
     final token = _apiClient.token;
-    if (!isAuthenticated || token == null) {
+    if (!isAuthenticated || token == null || _endingSession) {
       return;
     }
-    _user = user;
-    await _sessionStore.save(token, user);
-    notifyListeners();
+    final previousSave = _profileSave;
+    final save = () async {
+      if (previousSave != null) {
+        try {
+          await previousSave;
+        } catch (_) {
+          // El intento anterior ya informó su error.
+        }
+      }
+      await _sessionStore.save(token, user);
+      if (!_endingSession) {
+        _user = user;
+        notifyListeners();
+      }
+    }();
+    _profileSave = save;
+    try {
+      await save;
+    } finally {
+      if (_profileSave == save) _profileSave = null;
+    }
   }
 
   /// Las demás pantallas le pasan aquí sus errores de la API, junto con el
@@ -190,9 +210,16 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _endSession({ApiException? reason}) async {
+    if (_endingSession) return;
+    _endingSession = true;
     // Antes de cualquier await: otro error de esta misma sesión que llegue
     // mientras tanto ya no la vuelve a cerrar.
     _sessionId++;
+    try {
+      await _profileSave;
+    } catch (_) {
+      // Aunque falle el guardado, hay que borrar los datos de la sesión.
+    }
     // Primero se borra lo guardado: si la app se cierra a la mitad, no debe
     // quedar una sesión que se restaure sola al volver a abrirla.
     await _clearStoredSession(userId: _user?.id);
@@ -200,6 +227,7 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _error = reason;
     _status = reason == null ? AuthStatus.unauthenticated : AuthStatus.error;
+    _endingSession = false;
     notifyListeners();
   }
 
