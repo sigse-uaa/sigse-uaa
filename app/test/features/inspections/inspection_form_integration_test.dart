@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:sigse/core/network/api_client.dart';
 import 'package:sigse/core/network/api_exception.dart';
 import 'package:sigse/features/auth/data/auth_repository.dart';
 import 'package:sigse/features/auth/data/session_store.dart';
 import 'package:sigse/features/auth/state/auth_provider.dart';
+import 'package:sigse/features/inspections/data/inspection_photo.dart';
 import 'package:sigse/features/inspections/state/inspection_form_state.dart';
+import 'package:sigse/features/inspections/state/inspection_submission.dart';
 
 import '../../support/fakes.dart';
 
@@ -31,23 +36,65 @@ void main() {
     final categoryId = category['id'] as int;
     final creation = InspectionFormState(api, handleApiError: handleApiError);
     addTearDown(creation.dispose);
-    final created = await creation.save(
-      creation.payload(
-        {
-          InspectionField.title: 'Prueba A2',
-          InspectionField.description:
-              'Señal para verificación del formulario.',
-          InspectionField.building: 'Edificio A',
-        },
-        categoryId,
-        'media',
+    final photo = await InspectionPhoto.read(
+      XFile.fromData(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfZkAAAAASUVORK5CYII=',
+        ),
+        name: 'senal.png',
+        path: 'senal.png',
       ),
     );
-    expect(created, isNotNull, reason: creation.error);
+    final submission = InspectionSubmission(api, handleApiError);
+    final created = await submission.submit(
+      save: () => creation.save(
+        creation.payload(
+          {
+            InspectionField.title: 'Prueba A2',
+            InspectionField.description:
+                'Señal para verificación del formulario.',
+            InspectionField.building: 'Edificio A',
+            InspectionField.latitude: '21.88',
+            InspectionField.longitude: '-102.3',
+            InspectionField.tiltDegrees: '12.5',
+          },
+          categoryId,
+          'media',
+        ),
+      ),
+      photo: photo,
+      description: 'Evidencia A3',
+    );
+    expect(
+      created,
+      isNotNull,
+      reason: creation.error ?? submission.uploadError,
+    );
     final saved = created!;
     expect(saved['folio'], matches(RegExp(r'^SIG-\d{4}-\d{5,}$')));
     expect(saved['status'], 'pendiente');
     expect(canEditInspection(user, saved), isTrue);
+    final detail =
+        (await api.get('/inspections/${saved['id']}'))['data'] as Map;
+    expect(detail['latitude'], 21.88);
+    expect(detail['longitude'], -102.3);
+    expect(detail['tiltDegrees'], 12.5);
+    final evidence = (detail['evidences'] as List).single as Map;
+    expect(evidence['description'], 'Evidencia A3');
+    final filePath = evidence['filePath'] as String;
+    expect(await api.downloadFile(filePath), photo.bytes);
+    final anonymous = ApiClient(baseUrl: liveApiUrl);
+    addTearDown(anonymous.close);
+    await expectLater(
+      anonymous.downloadFile(filePath),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.statusCode,
+          'statusCode',
+          401,
+        ),
+      ),
+    );
 
     final edit = InspectionFormState(
       api,
