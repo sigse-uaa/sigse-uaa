@@ -8,6 +8,7 @@ import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../data/inspection_photo.dart';
 import '../state/inspection_form_state.dart';
+import 'inspection_actions.dart';
 
 class InspectionDetailPage extends StatefulWidget {
   const InspectionDetailPage({
@@ -16,12 +17,16 @@ class InspectionDetailPage extends StatefulWidget {
     required this.id,
     required this.title,
     required this.handleApiError,
+    this.onChanged,
   });
 
   final ApiClient api;
   final int id;
   final String title;
   final Future<bool> Function(ApiException) handleApiError;
+
+  /// Avisa que el estado pudo cambiar (para que el listado se recargue).
+  final VoidCallback? onChanged;
 
   @override
   State<InspectionDetailPage> createState() => _InspectionDetailPageState();
@@ -48,6 +53,15 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
     }
   }
 
+  /// Recarga sin quitar lo que ya se ve: el `FutureBuilder` conserva los datos
+  /// anteriores mientras espera, y así el badge anima el cambio de estado.
+  void _statusChanged() {
+    setState(() {
+      _detail = _load();
+    });
+    widget.onChanged?.call();
+  }
+
   Widget _error(Object? error) {
     final status = error is ApiException ? error.statusCode : null;
     final message = switch (status) {
@@ -59,7 +73,9 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
       message: message,
       onRetry: status == 403 || status == 404
           ? null
-          : () => setState(() => _detail = _load()),
+          : () => setState(() {
+              _detail = _load();
+            }),
     );
   }
 
@@ -92,15 +108,17 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
   }
 
   Widget _body(AsyncSnapshot<Map<String, dynamic>> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
-      return const LoadingView(message: 'Cargando inspección…');
-    }
+    final loading = snapshot.connectionState != ConnectionState.done;
     final detail = snapshot.data;
-    if (detail == null) return _error(snapshot.error);
-    return _content(detail);
+    if (detail == null) {
+      return loading
+          ? const LoadingView(message: 'Cargando inspección…')
+          : _error(snapshot.error);
+    }
+    return _content(detail, refreshing: loading);
   }
 
-  Widget _content(Map<String, dynamic> detail) {
+  Widget _content(Map<String, dynamic> detail, {required bool refreshing}) {
     final photos = (detail['evidences'] as List? ?? [])
         .whereType<Map<String, dynamic>>()
         .where(
@@ -118,7 +136,6 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
     final fields = {
       'Folio': detail['folio'],
       'Descripción': detail['description'],
-      'Estado': inspectionStatus(detail['status']),
       'Prioridad': detail['priority'],
       'Categoría': _name(detail['category']),
       'Creada por': _name(detail['createdBy']),
@@ -140,10 +157,17 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (refreshing) const LinearProgressIndicator(),
         _heading('Datos'),
+        InspectionStatusBadge(status: detail['status']),
         for (final field in fields.entries)
           if (field.value != null) Text('${field.key}: ${field.value}'),
-        // A4: insertar InspectionActions aquí.
+        InspectionActions(
+          api: widget.api,
+          inspection: detail,
+          handleApiError: widget.handleApiError,
+          onChanged: _statusChanged,
+        ),
         _heading('Ubicación'),
         Text('Edificio: ${detail['building'] ?? 'Sin dato'}'),
         Text('Área: ${detail['area'] ?? 'Sin dato'}'),
