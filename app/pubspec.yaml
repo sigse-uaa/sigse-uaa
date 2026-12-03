@@ -9,8 +9,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  geolocator: ^14.1.2
   http: ^1.6.0
+  image_picker: ^1.2.4
+  imcodec: ^0.5.9
+  imcodec_native: ^0.2.9
+  mime: ^2.1.0
+  permission_handler: ^13.0.2
   provider: ^6.1.5+1
+  sensors_plus: ^7.1.1
   shared_preferences: ^2.5.6
 
 dev_dependencies:
