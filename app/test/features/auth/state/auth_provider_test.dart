@@ -53,6 +53,28 @@ void main() {
   Future<http.Response> loginOk(http.Request _) async =>
       jsonResponse({'token': 'jwt-nuevo', 'user': demoUser.toJson()});
 
+  test(
+    'cerrar sesión borra los datos aunque se esté guardando el perfil',
+    () async {
+      await setUpAuth(loginOk, saved: savedSession());
+      storage = SlowProfileStorage(await SharedPreferences.getInstance());
+      auth = AuthProvider(
+        repository: AuthRepository(api),
+        sessionStore: SessionStore(storage),
+        apiClient: api,
+      );
+      await auth.restoreSession();
+
+      final saving = auth.updateUser(demoUser);
+      await auth.logout();
+      await saving;
+
+      expect(auth.isAuthenticated, isFalse);
+      expect(storage.readString(StorageKeys.token), isNull);
+      expect(storage.readMap(StorageKeys.user), isNull);
+    },
+  );
+
   group('restoreSession', () {
     test('sin sesión guardada queda sin autenticar', () async {
       await setUpAuth(loginOk);
@@ -524,4 +546,14 @@ void main() {
     expect(auth.user!.name, 'Nombre Nuevo');
     expect(SessionStore(storage).readUser()!.name, 'Nombre Nuevo');
   });
+}
+
+class SlowProfileStorage extends LocalStorage {
+  SlowProfileStorage(super.preferences);
+
+  @override
+  Future<void> writeJson(String key, Object value) async {
+    await Future<void>.delayed(Duration.zero);
+    await super.writeJson(key, value);
+  }
 }

@@ -208,6 +208,13 @@ El backend no tiene linter; su verificación es `npm test`.
 | Panel operador | asignar, iniciar, finalizar (regla), cancelar |
 | Perfil | cambiar nombre, tema, cerrar sesión, limpiar caché |
 
+Para D6, abrir **Perfil** con una cuenta de prueba y comprobar el nombre,
+correo y rol. Intentar guardar un nombre de dos caracteres y verificar el
+mensaje junto al campo. Guardar un nombre válido y volver a **Inicio** para
+comprobar el saludo actualizado en la misma sesión. Elegir **Oscuro**,
+cerrar y volver a abrir la app, y comprobar que conserva el tema. Al cerrar
+sesión desde **Perfil**, debe aparecer el login con el tema elegido.
+
 ---
 
 ## 6. Pruebas multiplataforma
