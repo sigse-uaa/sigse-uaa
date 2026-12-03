@@ -294,7 +294,7 @@ para conexiones. Pulsa **Ctrl+C** para dejar de ver los logs. El servicio sigue 
 de `DB_USER`. Cuando MySQL pida la contraseña, escribe la configurada en `DB_PASSWORD`.
 
 ```bash
-docker compose exec db mysql -u TU_USUARIO_SQL -p sigse
+docker compose exec db mysql --default-character-set=utf8mb4 -u TU_USUARIO_SQL -p sigse
 ```
 
 Dentro de MySQL, ejecuta:
@@ -424,11 +424,11 @@ cd /opt/sigse
 ```
 
 **2. Crear el `.env` de producción** con secretos generados en el servidor. No se copia el
-de desarrollo:
+de desarrollo. Se crea **una sola vez**: MySQL guarda las contraseñas al crear su volumen y un
+`.env` nuevo ya no coincidiría; por eso `noclobber` impide sobrescribirlo:
 
 ```bash
-umask 077
-cat > .env <<EOF
+(umask 077; set -o noclobber; cat > .env <<EOF
 DOMAIN=<DOMINIO>
 DB_NAME=sigse
 DB_USER=sigse
@@ -437,6 +437,7 @@ DB_ROOT_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n/+=')
 JWT_EXPIRES_IN=8h
 EOF
+)
 ```
 
 El compose fija `NODE_ENV=production`, `DB_HOST=db`, `UPLOAD_DIR` y
@@ -460,14 +461,17 @@ La primera vez, MySQL carga solo `database/schema.sql`. El `seed.sql` de demostr
 carga, porque sus contraseñas son públicas.
 
 **5. Crear el primer operador y las categorías.** Sustituye nombre, correo y contraseña; la
-contraseña no queda en el historial porque `read -s` no la muestra:
+contraseña no queda en el historial porque `read -s` no la muestra, y llega a la API por la
+entrada estándar, no en la línea de comandos. Si aparece `ERROR`, la API aún no estaba lista:
+no sigas con el `INSERT`:
 
 ```bash
-read -s -p 'Contraseña del operador: ' OP_PASS; echo
+read -s -p 'Contraseña del operador (mínimo 8): ' OP_PASS; echo
 C='docker compose -f docker-compose.prod.yml'
-HASH=$($C exec -T -e P="$OP_PASS" api node -e "console.log(require('bcryptjs').hashSync(process.env.P, 12))")
+HASH=$(printf %s "$OP_PASS" | $C exec -T api node -e "let p='';process.stdin.on('data',d=>p+=d).on('end',()=>console.log(require('bcryptjs').hashSync(p,12)))")
 unset OP_PASS
-$C exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' <<SQL
+[ -n "$HASH" ] || echo 'ERROR: no se generó el hash'
+$C exec -T db sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' <<SQL
 INSERT INTO users (name, email, password_hash, role)
 VALUES ('Nombre del operador', 'correo@dominio', '$HASH', 'operador');
 INSERT INTO categories (name, description, color, icon) VALUES
@@ -491,8 +495,22 @@ flutter build apk --release --dart-define=API_BASE_URL=https://<DOMINIO>/api
 flutter build linux --release --dart-define=API_BASE_URL=https://<DOMINIO>/api
 ```
 
+El APK queda en `build/app/outputs/flutter-apk/app-release.apk`, firmado con la llave de
+depuración: se instala a mano en cualquier Android, pero no sirve para Play Store. La primera
+compilación en una carpeta tarda ~20 min porque compila el códec HEIC de `imcodec_native`
+para 4 arquitecturas; las siguientes lo reutilizan.
+
+Requiere la plataforma Android 37 (la pide `permission_handler_android`). Google la publica
+como `android-37.0` y Gradle la busca como `android-37`; si falla con
+`Failed to find target with hash string 'android-37'`, se registra una copia local: copiar
+`~/Android/Sdk/platforms/android-37.0` como `android-37` y, en la copia, cambiar `37.0` por
+`37` en `source.properties` (`AndroidVersion.ApiLevel`) y en `package.xml` (`path` y
+`api-level`).
+
 **Actualizar** después de integrar cambios: en el servidor, `git pull` y
 `docker compose -f docker-compose.prod.yml up -d --build`. Si cambió la app, repite el paso 3.
+Los cambios de `database/schema.sql` **no** se aplican solos (MySQL solo lo lee con el volumen
+vacío): hay que aplicarlos a mano con un `ALTER TABLE` por `exec -T db mysql`.
 
 **Prueba 9.2 (persistencia):** registra una inspección con foto y ejecuta
 `docker compose -f docker-compose.prod.yml down`, luego `up -d` (o `reboot`). La inspección y
