@@ -45,7 +45,10 @@ class InspectionPhoto {
   );
 
   Future<Uint8List> preview() async {
-    if (!isHeic) return bytes;
+    return isHeic ? decodeHeicPreview(bytes) : bytes;
+  }
+
+  static Future<Uint8List> decodeHeicPreview(Uint8List bytes) async {
     if (kIsWeb) {
       await native_codec.ImcodecNative.initialize(
         avif: false,

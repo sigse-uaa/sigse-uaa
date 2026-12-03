@@ -12,6 +12,7 @@ import '../../auth/state/auth_provider.dart';
 import '../data/inspections_repository.dart';
 import '../state/inspection_form_state.dart';
 import '../state/inspections_provider.dart';
+import 'inspection_detail_page.dart';
 import 'inspection_form_page.dart';
 
 class InspectionListPage extends StatelessWidget {
@@ -163,15 +164,17 @@ class _InspectionListState extends State<_InspectionList> {
   }
 
   void _openDetail(Map<String, dynamic> row) {
-    final summary = _summary(row);
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthProvider>();
+    final sessionId = auth.sessionId;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text('${row['title']}')),
-          body: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(summary),
-          ),
+        builder: (_) => InspectionDetailPage(
+          api: api,
+          id: row['id'] as int,
+          title: '${row['title']}',
+          handleApiError: (error) =>
+              auth.handleApiError(error, sessionId: sessionId),
         ),
       ),
     );
@@ -332,7 +335,13 @@ class _InspectionListState extends State<_InspectionList> {
               for (final row in list.rows)
                 Card(
                   child: ListTile(
-                    title: Text('${row['title']}'),
+                    title: Hero(
+                      tag: 'inspection-${row['id']}',
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Text('${row['title']}'),
+                      ),
+                    ),
                     subtitle: Text(_summary(row)),
                     isThreeLine: true,
                     onTap: () => _openDetail(row),
