@@ -6,6 +6,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/loading_view.dart';
+import '../data/inspection_photo.dart';
 import '../state/inspection_form_state.dart';
 
 class InspectionDetailPage extends StatefulWidget {
@@ -239,8 +240,15 @@ class _EvidencePhotoState extends State<_EvidencePhoto> {
     try {
       final bytes = await widget.api.downloadFile(path);
       if (!mounted) return null;
-      _photoBytes = bytes;
-      return bytes;
+      final mimeType = widget.photo['mimeType'];
+      final isHeic = mimeType == 'image/heic' || mimeType == 'image/heif';
+      final preview = isHeic
+          ? await InspectionPhoto.decodeHeicPreview(bytes)
+                .timeout(const Duration(seconds: 20))
+          : bytes;
+      if (!mounted) return null;
+      _photoBytes = preview;
+      return preview;
     } on ApiException catch (error) {
       if (error.statusCode == 401) await widget.handleApiError(error);
       return null;

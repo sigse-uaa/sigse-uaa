@@ -101,6 +101,8 @@ Ejecución local en Chrome con la API y el seed de MySQL, 2 de diciembre de 2026
 
 Para D4, abrir desde el listado una inspección del seed y otra creada desde la app. Verificar los datos y el orden del historial. Al solicitar una inspección ajena con una cuenta general, comprobar el mensaje de 403. Para un ID inexistente, comprobar el mensaje de 404. En ambos casos, la flecha superior debe volver al listado.
 
+En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección. Abrirla desde el listado, tocar la miniatura y comprobar que la foto se puede ampliar.
+
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
 ### 9.5 Validaciones y reglas
