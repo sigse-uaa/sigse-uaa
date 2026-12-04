@@ -6,11 +6,21 @@ rutas de circulación y elementos de seguridad en espacios universitarios.
 Proyecto final de **Programación de Dispositivos Móviles** — Ingeniería en Sistemas
 Computacionales, Centro de Ciencias Básicas, Universidad Autónoma de Aguascalientes.
 
-> **Estado actual: API de autenticación e inspecciones lista; app Flutter con el core.** La API
-> Express ya tiene salud, registro, login con JWT, roles, inspecciones, estados, historial,
-> evidencias y conteos, probados contra MySQL 8.4 en CI. La app Flutter tiene la infraestructura
-> compartida (`ApiClient`, almacenamiento local, rutas, modelo `User` y shell responsivo). Faltan
-> usuarios y categorías en la API y las pantallas de negocio en Flutter (sprints 1–2).
+> **Estado actual: versión 1.0.0 entregada y desplegada.** La app Flutter (Android, web y
+> Linux) y la API Express con MySQL 8.4 cubren registro e inicio de sesión, roles, inspecciones con
+> foto, ubicación e inclinación, listado con filtros y caché sin conexión, detalle con historial,
+> panel del operador y perfil.
+
+| Para probar | Enlace |
+| --- | --- |
+| Versión web | <https://sigse-uaa.duckdns.org> |
+| APK Android y versión Linux | [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) (`SIGSE.apk` y `SIGSE-linux-x64.tar.gz`) |
+| Estado de la API | <https://sigse-uaa.duckdns.org/api/health> |
+
+Las tres versiones usan la API de producción. Cualquier persona puede crear una cuenta de usuario
+general desde la app; las cuentas de operador se crean en el servidor
+([§4.6](#46-despliegue-en-producción), paso 5). Para Linux, descomprime el `.tar.gz` y ejecuta
+`SIGSE-linux/sigse`.
 
 | Campo | Valor |
 | --- | --- |
@@ -56,7 +66,7 @@ El detalle de tareas, dependencias y criterios de aceptación está en
 
 ---
 
-## 3. Stack previsto
+## 3. Stack
 
 | Componente | Tecnología |
 | --- | --- |
@@ -64,19 +74,18 @@ El detalle de tareas, dependencias y criterios de aceptación está en
 | Backend | Node.js 22 + Express (CommonJS), JWT, bcryptjs, Zod, Multer |
 | Base de datos | MySQL 8 (InnoDB, UTF-8, FKs y CHECK) |
 | Persistencia local | `shared_preferences` (sesión, preferencias y caché JSON) |
-| Mapas | `flutter_map` + OpenStreetMap (sin API key) |
-| Recursos móviles | `image_picker`, `geolocator`, `sensors_plus`, `connectivity_plus` |
+| Recursos móviles | `image_picker`, `permission_handler`, `geolocator`, `sensors_plus` |
 
 Cualquier cambio a estas decisiones se registra en `docs/PLAN_TRABAJO.md` y, si es estructural,
 en `docs/ARQUITECTURA.md`.
 
 ---
 
-## 4. Estructura prevista del repositorio
+## 4. Estructura del repositorio
 
 ```text
 .
-├── app/                      # Flutter ya creado (base mínima)
+├── app/                      # app Flutter (Android, web y Linux)
 │   ├── lib/core/             # infraestructura compartida
 │   │   ├── config/           # AppConfig (API_BASE_URL, timeout)
 │   │   ├── models/           # User
@@ -85,8 +94,8 @@ en `docs/ARQUITECTURA.md`.
 │   │   ├── storage/          # LocalStorage (shared_preferences)
 │   │   ├── theme/            # tema Material 3
 │   │   └── widgets/          # EmptyState, ErrorView, LoadingView
-│   ├── lib/features/         # módulos por funcionalidad y shell responsivo
-│   ├── test/                 # pruebas de humo y del core
+│   ├── lib/features/         # auth, home, inspections, profile y shell responsivo
+│   ├── test/                 # pruebas unitarias y de widgets
 │   ├── android/              # plataforma Android
 │   ├── web/                  # plataforma web
 │   └── linux/                # plataforma Linux
@@ -94,16 +103,15 @@ en `docs/ARQUITECTURA.md`.
 ├── database/                 # schema.sql y seed.sql
 ├── docs/                     # requisitos, plan, arquitectura, API, pruebas, reporte
 ├── .github/                  # plantillas de Issues/PR y CI de Flutter y Node.js
-└── docker-compose.yml        # MySQL local reproducible
+├── docker-compose.yml        # MySQL local reproducible
+├── docker-compose.prod.yml   # producción: MySQL, API y Caddy
+└── Caddyfile                 # HTTPS y rutas de la web y la API en producción
 ```
-
-El repositorio incluye `app/` con la infraestructura compartida, una pantalla inicial y pruebas.
-También incluye `database/` y `docker-compose.yml` para levantar MySQL en desarrollo.
 
 Plataformas generadas: **Android, web y Linux**. iOS no está incluido porque el PDF no lo exige;
 si se necesita, se puede agregar después con macOS + Xcode o un servicio de CI con macOS.
 
-### 4.1 Ejecutar el esqueleto
+### 4.1 Ejecutar la app
 
 ```bash
 cd app
@@ -509,6 +517,8 @@ como `android-37.0` y Gradle la busca como `android-37`; si falla con
 
 **Actualizar** después de integrar cambios: en el servidor, `git pull` y
 `docker compose -f docker-compose.prod.yml up -d --build`. Si cambió la app, repite el paso 3.
+Si cambió el `Caddyfile`, agrega `docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`:
+`git pull` lo reemplaza por un archivo nuevo y el contenedor seguiría leyendo el anterior.
 Los cambios de `database/schema.sql` **no** se aplican solos (MySQL solo lo lee con el volumen
 vacío): hay que aplicarlos a mano con un `ALTER TABLE` por `exec -T db mysql`.
 
@@ -550,7 +560,7 @@ Comandos y configuración paso a paso: [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLO
 
 ### Cuentas de prueba de SIGSE
 
-El seed de desarrollo crea estas cuentas para probar el inicio de sesión en SIGSE con el backend conectado a la base local.
+El seed de desarrollo crea estas cuentas para probar el inicio de sesión en SIGSE con el backend conectado a la base local. No existen en producción, donde no se carga el seed.
 
 | Rol | Correo |
 | --- | --- |

@@ -165,7 +165,8 @@ FutureBuilder<Uint8List>(
   2. Intentar red; si responde, actualizar caché y UI.
   3. Si falla, mantener caché y mostrar banner “Sin conexión · datos del …”.
 - Crear/editar requiere red; si falla, se informa y no se pierde el formulario.
-- `connectivity_plus` detecta pérdida/restauración para reintentar.
+- La pérdida de conexión se detecta por el error de red de `ApiClient` (`NETWORK_ERROR`); al
+  volver la red, el usuario actualiza con el gesto de recarga o el botón «Actualizar inspecciones».
 - No se cachean imágenes binarias; se guardan URLs y se muestran con placeholder.
 
 ### 2.6 Recursos móviles
@@ -175,10 +176,8 @@ FutureBuilder<Uint8List>(
 | Cámara | `image_picker` | Foto de la señal al crear inspección | Selección de archivo |
 | Galería | `image_picker` | Elegir evidencia existente | Igual |
 | Geolocalización | `geolocator` | Latitud/longitud y precisión | Coordenadas manuales o del navegador |
-| Mapa | `flutter_map` + OSM | Ver ubicación en detalle | Igual |
 | Acelerómetro | `sensors_plus` | Medir inclinación de la señal (`tilt_degrees`) | Entrada manual / oculto |
-| Conectividad | `connectivity_plus` | Modo offline y reintento | Igual |
-| Permisos | APIs de cada plugin | Cámara y ubicación | Navegador solicita permisos |
+| Permisos | `permission_handler` y `geolocator` | Cámara y ubicación | Navegador solicita permisos |
 
 Permisos Android en `AndroidManifest.xml`: `INTERNET`, `CAMERA`,
 `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`. Solicitar en runtime con explicación previa.
@@ -454,7 +453,6 @@ Los comandos exactos están en **README §4.6**. Los archivos son:
 | Dominio | 10–15 USD/año | Opcional; se puede usar un subdominio gratuito para la demo |
 | HTTPS | 0 | Caddy obtiene el certificado con Let's Encrypt |
 | GitHub y GitHub Actions | 0 | Gratis para repositorios públicos |
-| Mapas | 0 | OpenStreetMap, sin API key |
 | Firma de APK | 0 | Llave de depuración (instalación manual) |
 | iOS | No aplica | Evita los 99 USD/año de Apple; no es requisito |
 | MySQL administrado | 5–15 USD/mes extra | No es necesario si la DB va dentro del VPS |
