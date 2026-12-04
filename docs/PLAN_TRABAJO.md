@@ -33,7 +33,7 @@ Projects, ramas y PRs; despliegue y defensa individual.
 | Historial | `inspection_history` con actor, fecha, estados y comentario |
 | Regla de negocio | Finalizar exige `review_result` + `final_condition` (backend + CHECK SQL) |
 | Fotografía | `image_picker` (cámara y galería) + subida multipart |
-| Geolocalización | `geolocator` + visualización con `flutter_map`/OSM |
+| Geolocalización | `geolocator`: latitud, longitud y precisión guardadas y visibles en el detalle |
 | Acelerómetro | Medición de inclinación de la señal (`tilt_degrees`) como nivel |
 | Gestos y animaciones | Swipe, long-press, pull-to-refresh, Hero, AnimatedSwitcher |
 | Persistencia local | Sesión, preferencias y caché JSON de inspecciones con `shared_preferences` |
@@ -51,6 +51,12 @@ Projects, ramas y PRs; despliegue y defensa individual.
 - Recuperación de contraseña por correo (se puede simular con cambio autenticado).
 - App publicada en Google Play (basta APK).
 
+> **Ajuste de alcance (27 nov):** para llegar a la entrega del 3 de diciembre se quitaron el mapa
+> (el detalle muestra latitud y longitud), la paginación infinita (una página de 50), las
+> evidencias en PDF (solo fotos), el cambio de contraseña en la app y el rate limiting del login.
+> El panel del operador es el listado de D3 más las acciones del detalle. Las tablas de tareas de
+> la §4 conservan el plan original; el detalle de cada recorte está en su Issue.
+
 ---
 
 ## 2. Decisiones técnicas
@@ -63,7 +69,6 @@ Projects, ramas y PRs; despliegue y defensa individual.
 | Validación | Zod | Mensajes claros y esquemas reutilizables |
 | Estado Flutter | Provider + ChangeNotifier | Oficial, suficiente, defendible |
 | HTTP | `http` + wrapper propio | Control de errores y multipart sin magia |
-| Mapas | `flutter_map` + OSM | Sin tarjeta ni API key |
 | Offline | `shared_preferences` con JSON | Funciona en Android, web y escritorio |
 | Uploads | Multer a disco + `/uploads` | Simple para demo; ver riesgos de despliegue |
 | Git | `main` protegida + ramas cortas + PR | Exigencia explícita del PDF |
