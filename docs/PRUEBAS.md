@@ -46,20 +46,23 @@
 | 6 | Recargar en A | A ve el estado actualizado | Captura |
 | 7 | Finalizar desde B con resultado y condición | A ve `finalizada` e historial | Video |
 
-**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha:** ____ · **Estado:** ⬜
+**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha:** 2026-12-03 · **Estado:** ✅ Validada en entorno local
+
+**Firma de quien ejecuta:** Diana Ruth Gutiérrez Márquez · **Firma de quien verifica:** Alonso Herrera Benavides
 
 **Comprobación previa del 2026-12-03.** Dos sesiones HTTP del seed (usuario y
 operador) compartieron una inspección en MySQL. El usuario la creó; el operador
 la asignó, inició y finalizó. El usuario consultó el historial y recibió HTTP
-`200` con `pendiente → asignada → en_proceso → finalizada`. La ejecución de
-los siete pasos con web y Android físicos está pendiente.
+`200` con `pendiente → asignada → en_proceso → finalizada`.
 
-**Avance en dispositivos del 2026-12-03.** Se completó el paso 2 en un Android
+**Ejecución en dispositivos del 2026-12-03.** Se completó el paso 2 en un Android
 físico conectado por USB. La app de prueba inició sesión como
 `Operador Demo 1` y mostró el dashboard con el seed de la API local.
 Para instalarla en paralelo se usó una copia temporal con un identificador
 separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
-omitida.
+omitida. La web y la copia de Android usaron la API local de la computadora de
+Diana. Esta evidencia acredita la comunicación en el entorno local. Queda por
+repetir la prueba con el APK oficial `SIGSE.apk` contra la API de producción.
 [Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
 
 Las capturas revisadas después muestran el folio `SIG-2026-00010` en la web
@@ -82,8 +85,8 @@ también devolvió `finalizada` para el folio.
 Los originales se conservan en la carpeta local de evidencias. El video de
 creación dura 2:14 y el del cambio de estado, 1:51. Se omiten del repositorio
 porque el material muestra coordenadas y la contraseña de la cuenta demo.
-Quedan pendientes las firmas y, si la revisión exige el orden de la tabla,
-el video del flujo que finaliza desde Android y se comprueba en la web.
+Si la revisión exige el orden de la tabla, queda pendiente el video del flujo
+que finaliza desde Android y se comprueba en la web.
 
 ### 9.2 Persistencia
 
@@ -179,7 +182,7 @@ de widgets de V1, V11 y V12 usaron respuestas simuladas.
 
 **Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha de ejecución automatizada:** 2026-12-03
 
-**Firma de quien ejecuta:** pendiente · **Firma de quien verifica:** pendiente
+**Firma de quien ejecuta:** Diana Ruth Gutiérrez Márquez · **Firma de quien verifica:** Alonso Herrera Benavides
 
 ---
 

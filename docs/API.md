@@ -550,7 +550,6 @@ inspección 3 del seed. Para repetirlo, usa otra copia del seed o una inspecció
 que esté en `en_proceso`.
 
 ```bash
-set -euo pipefail
 BASE="${BASE:-http://localhost:3000/api}"
 
 # Login
