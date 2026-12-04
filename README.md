@@ -6,11 +6,11 @@ rutas de circulación y elementos de seguridad en espacios universitarios.
 Proyecto final de **Programación de Dispositivos Móviles** — Ingeniería en Sistemas
 Computacionales, Centro de Ciencias Básicas, Universidad Autónoma de Aguascalientes.
 
-> **Estado actual: API de autenticación e inspecciones lista; app Flutter con el core.** La API
-> Express ya tiene salud, registro, login con JWT, roles, inspecciones, estados, historial,
-> evidencias y conteos, probados contra MySQL 8.4 en CI. La app Flutter tiene la infraestructura
-> compartida (`ApiClient`, almacenamiento local, rutas, modelo `User` y shell responsivo). Faltan
-> usuarios y categorías en la API y las pantallas de negocio en Flutter (sprints 1–2).
+> **SIGSE v1.0.0 está desplegado.** La web y la API están disponibles en
+> [sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org). El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0)
+> incluye `SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para escritorio Linux. Las tres
+> versiones usan la API de producción y permiten registrar y atender inspecciones con evidencia,
+> ubicación, roles e historial.
 
 | Campo | Valor |
 | --- | --- |
@@ -64,7 +64,7 @@ El detalle de tareas, dependencias y criterios de aceptación está en
 | Backend | Node.js 22 + Express (CommonJS), JWT, bcryptjs, Zod, Multer |
 | Base de datos | MySQL 8 (InnoDB, UTF-8, FKs y CHECK) |
 | Persistencia local | `shared_preferences` (sesión, preferencias y caché JSON) |
-| Mapas | `flutter_map` + OpenStreetMap (sin API key) |
+| Ubicación | `geolocator` (coordenadas y precisión; sin mapa integrado) |
 | Recursos móviles | `image_picker`, `geolocator`, `sensors_plus`, `connectivity_plus` |
 
 Cualquier cambio a estas decisiones se registra en `docs/PLAN_TRABAJO.md` y, si es estructural,
@@ -72,7 +72,7 @@ en `docs/ARQUITECTURA.md`.
 
 ---
 
-## 4. Estructura prevista del repositorio
+## 4. Estructura del repositorio
 
 ```text
 .
@@ -85,7 +85,7 @@ en `docs/ARQUITECTURA.md`.
 │   │   ├── storage/          # LocalStorage (shared_preferences)
 │   │   ├── theme/            # tema Material 3
 │   │   └── widgets/          # EmptyState, ErrorView, LoadingView
-│   ├── lib/features/         # módulos por funcionalidad y shell responsivo
+│   ├── lib/features/         # autenticación, inspecciones, perfil y shell responsivo
 │   ├── test/                 # pruebas de humo y del core
 │   ├── android/              # plataforma Android
 │   ├── web/                  # plataforma web
@@ -97,13 +97,13 @@ en `docs/ARQUITECTURA.md`.
 └── docker-compose.yml        # MySQL local reproducible
 ```
 
-El repositorio incluye `app/` con la infraestructura compartida, una pantalla inicial y pruebas.
-También incluye `database/` y `docker-compose.yml` para levantar MySQL en desarrollo.
+El repositorio incluye la app Flutter, la API Express, el esquema y seed MySQL, y Docker para
+entornos de desarrollo y producción.
 
 Plataformas generadas: **Android, web y Linux**. iOS no está incluido porque el PDF no lo exige;
 si se necesita, se puede agregar después con macOS + Xcode o un servicio de CI con macOS.
 
-### 4.1 Ejecutar el esqueleto
+### 4.1 Ejecutar en desarrollo
 
 ```bash
 cd app
@@ -414,13 +414,13 @@ En Docker el comando anterior conserva los archivos con el volumen `sigse-api-up
 
 ### 4.6 Despliegue en producción
 
-**Estado de la demostración (2026-12-03):** el repositorio contiene el
-procedimiento de despliegue, pero la URL pública todavía no está registrada en
-esta guía y los ejemplos conservan `<DOMINIO>`. La prueba A5 contra la web y la
-API públicas, y contra el APK oficial en Android físico, está pendiente. No uses
-estos marcadores como una dirección de producción; registra la URL y el APK
-cuando el equipo los confirme. Consulta el estado de evidencias en
-[`docs/PRUEBAS.md`](docs/PRUEBAS.md#estado-de-evidencia-para-el-cierre).
+**Producción desde el 2 de diciembre de 2026:** la web y la API están disponibles en
+[https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org); la API usa la ruta `/api`.
+El endpoint [`/api/health`](https://sigse-uaa.duckdns.org/api/health) confirma que el servicio
+responde. El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) publica
+`SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para Linux; los tres clientes usan la API de
+producción. Los pasos siguientes permiten repetir el despliegue en otro servidor: sustituye
+`<DOMINIO>` y `<IP>` por los valores de ese entorno.
 
 Un solo servidor Ubuntu 24.04 con Docker. `docker-compose.prod.yml` levanta MySQL, la API y
 Caddy. Caddy sirve la web y la API en el mismo dominio y obtiene el certificado HTTPS

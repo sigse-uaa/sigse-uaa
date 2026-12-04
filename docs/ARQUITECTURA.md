@@ -175,7 +175,7 @@ FutureBuilder<Uint8List>(
 | Cámara | `image_picker` | Foto de la señal al crear inspección | Selección de archivo |
 | Galería | `image_picker` | Elegir evidencia existente | Igual |
 | Geolocalización | `geolocator` | Latitud/longitud y precisión | Coordenadas manuales o del navegador |
-| Mapa | `flutter_map` + OSM | Ver ubicación en detalle | Igual |
+| Ubicación | `geolocator` | Guardar y consultar coordenadas | Coordenadas manuales o del navegador |
 | Acelerómetro | `sensors_plus` | Medir inclinación de la señal (`tilt_degrees`) | Entrada manual / oculto |
 | Conectividad | `connectivity_plus` | Modo offline y reintento | Igual |
 | Permisos | APIs de cada plugin | Cámara y ubicación | Navegador solicita permisos |
@@ -446,6 +446,13 @@ Los comandos exactos están en **README §4.6**. Los archivos son:
   `DB_ROOT_PASSWORD`, `JWT_SECRET` y `JWT_EXPIRES_IN`. El compose fija `NODE_ENV`, `DB_HOST`,
   `DB_PORT`, `PORT`, `UPLOAD_DIR` y `CORS_ORIGIN`.
 
+#### Estado publicado
+
+La web y la API están desplegadas en [https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org).
+El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) incluye el APK
+Android y el paquete de escritorio Linux. Los tres clientes usan la API de producción. SIGSE
+registra coordenadas y precisión; no incluye un mapa integrado.
+
 #### Costos y responsables
 
 | Concepto | Costo estimado | Nota |
@@ -454,7 +461,6 @@ Los comandos exactos están en **README §4.6**. Los archivos son:
 | Dominio | 10–15 USD/año | Opcional; se puede usar un subdominio gratuito para la demo |
 | HTTPS | 0 | Caddy obtiene el certificado con Let's Encrypt |
 | GitHub y GitHub Actions | 0 | Gratis para repositorios públicos |
-| Mapas | 0 | OpenStreetMap, sin API key |
 | Firma de APK | 0 | Llave de depuración (instalación manual) |
 | iOS | No aplica | Evita los 99 USD/año de Apple; no es requisito |
 | MySQL administrado | 5–15 USD/mes extra | No es necesario si la DB va dentro del VPS |
