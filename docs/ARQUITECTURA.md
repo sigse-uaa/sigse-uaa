@@ -418,104 +418,33 @@ tendrá un endpoint, pero se protege con firewall, usuario limitado, contraseña
 1. Crear el VPS con llave SSH, usuario sin privilegios y firewall (22, 80, 443).
 2. Apuntar el dominio al IP del VPS con un registro `A`.
 3. Instalar Docker Engine y el plugin `docker compose`.
-4. Clonar el repositorio y crear `.env` a partir de `.env.example`.
+4. Clonar el repositorio y crear el `.env` de producción con secretos generados en el
+   servidor (no a partir de `.env.example`).
 5. Generar el build web y el APK apuntando a `https://TU_DOMINIO/api`.
-6. Levantar los servicios con `docker compose up -d --build`.
-7. Cargar **solo** `schema.sql`. **No cargar `seed.sql` en producción**: crea operadores con la
-   contraseña de demo `SigseDemo2026!`, que es pública en el repositorio. Después:
-   - Crear el primer operador con una contraseña propia. Genera el hash con
-     `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'TuContraseñaLarga1'`
-     e insértalo con
-     `INSERT INTO users (name, email, password_hash, role) VALUES ('Nombre', 'correo', '<hash>', 'operador');`
-   - Crear las categorías con `POST /api/categories` (por ejemplo con `curl`) usando el token
-     de ese operador. La app no tiene pantalla para administrar categorías.
+6. Levantar los servicios con `docker compose -f docker-compose.prod.yml up -d --build`.
+7. MySQL carga **solo** `schema.sql`. **No se carga `seed.sql` en producción**: crea
+   operadores con la contraseña de demo `SigseDemo2026!`, que es pública en el repositorio.
+   El primer operador y las categorías se crean por SQL. La app no tiene pantalla para
+   administrar categorías.
 8. Verificar `/api/health`, `/api/health/db`, login, subida de foto y acceso desde dos
    dispositivos.
 9. Programar respaldo de MySQL y del volumen de uploads.
 10. Opcional: agregar despliegue automático desde GitHub Actions por SSH.
 
-#### Caddy como proxy y HTTPS
+#### Archivos del despliegue
 
-Caddy simplifica el certificado TLS automático y sirve la web y la API bajo el mismo dominio,
-lo que evita problemas de CORS:
+Los comandos exactos están en **README §4.6**. Los archivos son:
 
-```caddyfile
-{$DOMAIN} {
-    encode gzip
-
-    handle /api/* {
-        reverse_proxy api:3000
-    }
-
-    handle /uploads/* {
-        reverse_proxy api:3000
-    }
-
-    handle {
-        root * /srv
-        try_files {path} /index.html
-        file_server
-    }
-}
-```
-
-#### Referencia de `docker-compose.yml`
-
-Es el compose de **producción** (el de desarrollo, en la raíz, solo levanta MySQL). Usa las
-mismas variables `DB_*` que `.env.example`, pero en el `.env` del servidor `DB_HOST` debe ser
-`db` y `DB_PORT` `3306`, porque la API se conecta por la red interna. La base de datos no
-publica puertos:
-
-```yaml
-services:
-  db:
-    image: mysql:8.4
-    restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  api:
-    build: ./backend
-    restart: unless-stopped
-    env_file: .env
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - uploads:/app/uploads
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./app/build/web:/srv:ro
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - api
-
-volumes:
-  mysql_data:
-  uploads:
-  caddy_data:
-  caddy_config:
-```
+- `docker-compose.prod.yml`: MySQL (sin puertos publicados, carga solo `schema.sql`, healthcheck
+  por TCP), la API (recibe solo las variables que usa; no la contraseña root) y Caddy (80/443).
+  Volúmenes `mysql_data`, `uploads`, `caddy_data` y `caddy_config`.
+- `Caddyfile`: sirve la web y la API bajo el mismo dominio, lo que evita problemas de CORS, y
+  obtiene el certificado HTTPS de Let's Encrypt. `/api*` y `/uploads/*` van a la API; lo demás
+  es la web de Flutter, con `Cache-Control: no-cache` para que un redespliegue se vea al
+  recargar.
+- `.env` del servidor (no se sube): `DOMAIN`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
+  `DB_ROOT_PASSWORD`, `JWT_SECRET` y `JWT_EXPIRES_IN`. El compose fija `NODE_ENV`, `DB_HOST`,
+  `DB_PORT`, `PORT`, `UPLOAD_DIR` y `CORS_ORIGIN`.
 
 #### Costos y responsables
 
@@ -526,7 +455,7 @@ volumes:
 | HTTPS | 0 | Caddy obtiene el certificado con Let's Encrypt |
 | GitHub y GitHub Actions | 0 | Gratis para repositorios públicos |
 | Mapas | 0 | OpenStreetMap, sin API key |
-| Firma de APK | 0 | Se firma con un keystore propio |
+| Firma de APK | 0 | Llave de depuración (instalación manual) |
 | iOS | No aplica | Evita los 99 USD/año de Apple; no es requisito |
 | MySQL administrado | 5–15 USD/mes extra | No es necesario si la DB va dentro del VPS |
 | Almacenamiento externo | 0–5 USD/mes | No es necesario si se usa un volumen del VPS |
@@ -546,7 +475,7 @@ divide en partes iguales o se reembolsa a quien pague.
 | Backend desplegado y accesible | `https://TU_DOMINIO/api` |
 | Base de datos central persistente | MySQL con volumen `mysql_data` |
 | Web publicada | Flutter Web servido por Caddy |
-| Android ejecutable en físico | APK firmado apuntando al dominio |
+| Android ejecutable en físico | APK apuntando al dominio |
 | Escritorio ejecutable | Build Linux apuntando al dominio |
 | Comunicación entre dispositivos | Todos usan el mismo backend y la misma DB |
 | Evidencias persistentes | Volumen `uploads` |
@@ -574,7 +503,6 @@ DB_PORT=3306
 DB_NAME=sigse
 DB_USER=...
 DB_PASSWORD=...
-DB_ROOT_PASSWORD=...
 JWT_SECRET=<cadena larga aleatoria>
 JWT_EXPIRES_IN=8h
 CORS_ORIGIN=https://tu-web.example.com
@@ -600,7 +528,8 @@ flutter build linux --release --dart-define=API_BASE_URL=https://api.example.com
 La versión de escritorio es **Linux**: `app/` no tiene `windows/` y el PDF no exige un sistema
 operativo de escritorio específico.
 
-El APK se firma; no subir `key.properties` ni el keystore. Publicar el `.apk` como Release.
+El APK se firma con la llave de depuración: se instala a mano en cualquier Android, pero no
+sirve para Play Store (fuera de alcance). Publicar el `.apk` como Release de GitHub.
 
 ### 6.5 Checklist de despliegue
 

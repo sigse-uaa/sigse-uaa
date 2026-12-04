@@ -294,7 +294,7 @@ para conexiones. Pulsa **Ctrl+C** para dejar de ver los logs. El servicio sigue 
 de `DB_USER`. Cuando MySQL pida la contraseña, escribe la configurada en `DB_PASSWORD`.
 
 ```bash
-docker compose exec db mysql -u TU_USUARIO_SQL -p sigse
+docker compose exec db mysql --default-character-set=utf8mb4 -u TU_USUARIO_SQL -p sigse
 ```
 
 Dentro de MySQL, ejecuta:
@@ -402,6 +402,119 @@ peticiones y respuestas en [Inspecciones](docs/API.md#7-inspecciones).
 Para subir una evidencia, envía `multipart/form-data` con un archivo en `file` (máximo 8 MB).
 El archivo se guarda en `backend/uploads` por defecto y su descarga requiere el mismo token.
 En Docker el comando anterior conserva los archivos con el volumen `sigse-api-uploads`.
+
+### 4.6 Despliegue en producción
+
+Un solo servidor Ubuntu 24.04 con Docker. `docker-compose.prod.yml` levanta MySQL, la API y
+Caddy. Caddy sirve la web y la API en el mismo dominio y obtiene el certificado HTTPS
+automáticamente. MySQL no publica puertos; solo se abren 22, 80 y 443. Los datos y las
+evidencias viven en los volúmenes `mysql_data` y `uploads`, que sobreviven a reinicios.
+
+El dominio debe apuntar a la IP del servidor (por ejemplo, un subdominio gratuito de
+DuckDNS). En los comandos, sustituye `<DOMINIO>` y `<IP>` por los valores reales.
+
+**1. Preparar el servidor** (por SSH, como `root`):
+
+```bash
+curl -fsSL https://get.docker.com | sh
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
+git clone https://github.com/sigse-uaa/sigse-uaa.git /opt/sigse
+mkdir -p /opt/sigse/app/build/web
+cd /opt/sigse
+```
+
+**2. Crear el `.env` de producción** con secretos generados en el servidor. No se copia el
+de desarrollo. Se crea **una sola vez**: MySQL guarda las contraseñas al crear su volumen y un
+`.env` nuevo ya no coincidiría; por eso `noclobber` impide sobrescribirlo:
+
+```bash
+(umask 077; set -o noclobber; cat > .env <<EOF
+DOMAIN=<DOMINIO>
+DB_NAME=sigse
+DB_USER=sigse
+DB_PASSWORD=$(openssl rand -hex 24)
+DB_ROOT_PASSWORD=$(openssl rand -hex 24)
+JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n/+=')
+JWT_EXPIRES_IN=8h
+EOF
+)
+```
+
+El compose fija `NODE_ENV=production`, `DB_HOST=db`, `UPLOAD_DIR` y
+`CORS_ORIGIN=https://<DOMINIO>`.
+
+**3. Compilar la web y subirla** (desde `app/` en la computadora de desarrollo):
+
+```bash
+flutter build web --release --dart-define=API_BASE_URL=https://<DOMINIO>/api
+rsync -a --delete build/web/ root@<IP>:/opt/sigse/app/build/web/
+```
+
+**4. Levantar los servicios** (en el servidor, desde `/opt/sigse`):
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps
+```
+
+La primera vez, MySQL carga solo `database/schema.sql`. El `seed.sql` de demostración no se
+carga, porque sus contraseñas son públicas.
+
+**5. Crear el primer operador y las categorías.** Sustituye nombre, correo y contraseña; la
+contraseña no queda en el historial porque `read -s` no la muestra, y llega a la API por la
+entrada estándar, no en la línea de comandos. Si aparece `ERROR`, la API aún no estaba lista:
+no sigas con el `INSERT`:
+
+```bash
+read -s -p 'Contraseña del operador (mínimo 8): ' OP_PASS; echo
+C='docker compose -f docker-compose.prod.yml'
+HASH=$(printf %s "$OP_PASS" | $C exec -T api node -e "let p='';process.stdin.on('data',d=>p+=d).on('end',()=>console.log(require('bcryptjs').hashSync(p,12)))")
+unset OP_PASS
+[ -n "$HASH" ] || echo 'ERROR: no se generó el hash'
+$C exec -T db sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' <<SQL
+INSERT INTO users (name, email, password_hash, role)
+VALUES ('Nombre del operador', 'correo@dominio', '$HASH', 'operador');
+INSERT INTO categories (name, description, color, icon) VALUES
+  ('Evacuación', 'Salidas de emergencia, señalización y puntos de reunión.', '#2E7D32', 'exit_to_app'),
+  ('Rutas de circulación', 'Pasillos, escaleras y accesos peatonales.', '#1565C0', 'directions_walk'),
+  ('Equipo contra incendio', 'Extintores, mangueras y gabinetes contra incendio.', '#C62828', 'fire_extinguisher'),
+  ('Seguridad', 'Riesgos en instalaciones y medidas de protección.', '#EF6C00', 'shield'),
+  ('Informativa', 'Avisos, directorios y señalización de orientación.', '#546E7A', 'info');
+SQL
+```
+
+Los usuarios generales se registran desde la app.
+
+**6. Verificar:** `https://<DOMINIO>/api/health/db` debe responder `"database":"connected"`, y
+`https://<DOMINIO>` abre la web.
+
+**APK y escritorio** apuntando al servidor (desde `app/`):
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://<DOMINIO>/api
+flutter build linux --release --dart-define=API_BASE_URL=https://<DOMINIO>/api
+```
+
+El APK queda en `build/app/outputs/flutter-apk/app-release.apk`, firmado con la llave de
+depuración: se instala a mano en cualquier Android, pero no sirve para Play Store. La primera
+compilación en una carpeta tarda ~20 min porque compila el códec HEIC de `imcodec_native`
+para 4 arquitecturas; las siguientes lo reutilizan.
+
+Requiere la plataforma Android 37 (la pide `permission_handler_android`). Google la publica
+como `android-37.0` y Gradle la busca como `android-37`; si falla con
+`Failed to find target with hash string 'android-37'`, se registra una copia local: copiar
+`~/Android/Sdk/platforms/android-37.0` como `android-37` y, en la copia, cambiar `37.0` por
+`37` en `source.properties` (`AndroidVersion.ApiLevel`) y en `package.xml` (`path` y
+`api-level`).
+
+**Actualizar** después de integrar cambios: en el servidor, `git pull` y
+`docker compose -f docker-compose.prod.yml up -d --build`. Si cambió la app, repite el paso 3.
+Los cambios de `database/schema.sql` **no** se aplican solos (MySQL solo lo lee con el volumen
+vacío): hay que aplicarlos a mano con un `ALTER TABLE` por `exec -T db mysql`.
+
+**Prueba 9.2 (persistencia):** registra una inspección con foto y ejecuta
+`docker compose -f docker-compose.prod.yml down`, luego `up -d` (o `reboot`). La inspección y
+su foto siguen disponibles. No uses `down -v`: borra los volúmenes con los datos.
 
 ---
 
