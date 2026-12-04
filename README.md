@@ -6,11 +6,11 @@ rutas de circulación y elementos de seguridad en espacios universitarios.
 Proyecto final de **Programación de Dispositivos Móviles** — Ingeniería en Sistemas
 Computacionales, Centro de Ciencias Básicas, Universidad Autónoma de Aguascalientes.
 
-> **SIGSE v1.0.0 está desplegado.** La web y la API están disponibles en
-> [sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org). El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0)
-> incluye `SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para escritorio Linux. Las tres
-> versiones usan la API de producción y permiten registrar y atender inspecciones con evidencia,
-> ubicación, roles e historial.
+> **Estado actual: API de autenticación e inspecciones lista; app Flutter con el core.** La API
+> Express ya tiene salud, registro, login con JWT, roles, inspecciones, estados, historial,
+> evidencias y conteos, probados contra MySQL 8.4 en CI. La app Flutter tiene la infraestructura
+> compartida (`ApiClient`, almacenamiento local, rutas, modelo `User` y shell responsivo). Faltan
+> usuarios y categorías en la API y las pantallas de negocio en Flutter (sprints 1–2).
 
 | Campo | Valor |
 | --- | --- |
@@ -64,7 +64,7 @@ El detalle de tareas, dependencias y criterios de aceptación está en
 | Backend | Node.js 22 + Express (CommonJS), JWT, bcryptjs, Zod, Multer |
 | Base de datos | MySQL 8 (InnoDB, UTF-8, FKs y CHECK) |
 | Persistencia local | `shared_preferences` (sesión, preferencias y caché JSON) |
-| Ubicación | `geolocator` (coordenadas y precisión; sin mapa integrado) |
+| Mapas | `flutter_map` + OpenStreetMap (sin API key) |
 | Recursos móviles | `image_picker`, `geolocator`, `sensors_plus`, `connectivity_plus` |
 
 Cualquier cambio a estas decisiones se registra en `docs/PLAN_TRABAJO.md` y, si es estructural,
@@ -72,7 +72,7 @@ en `docs/ARQUITECTURA.md`.
 
 ---
 
-## 4. Estructura del repositorio
+## 4. Estructura prevista del repositorio
 
 ```text
 .
@@ -85,7 +85,7 @@ en `docs/ARQUITECTURA.md`.
 │   │   ├── storage/          # LocalStorage (shared_preferences)
 │   │   ├── theme/            # tema Material 3
 │   │   └── widgets/          # EmptyState, ErrorView, LoadingView
-│   ├── lib/features/         # autenticación, inspecciones, perfil y shell responsivo
+│   ├── lib/features/         # módulos por funcionalidad y shell responsivo
 │   ├── test/                 # pruebas de humo y del core
 │   ├── android/              # plataforma Android
 │   ├── web/                  # plataforma web
@@ -97,13 +97,13 @@ en `docs/ARQUITECTURA.md`.
 └── docker-compose.yml        # MySQL local reproducible
 ```
 
-El repositorio incluye la app Flutter, la API Express, el esquema y seed MySQL, y Docker para
-entornos de desarrollo y producción.
+El repositorio incluye `app/` con la infraestructura compartida, una pantalla inicial y pruebas.
+También incluye `database/` y `docker-compose.yml` para levantar MySQL en desarrollo.
 
 Plataformas generadas: **Android, web y Linux**. iOS no está incluido porque el PDF no lo exige;
 si se necesita, se puede agregar después con macOS + Xcode o un servicio de CI con macOS.
 
-### 4.1 Ejecutar en desarrollo
+### 4.1 Ejecutar el esqueleto
 
 ```bash
 cd app
@@ -370,15 +370,6 @@ caracteres especiales de la contraseña.
 La suite crea un esquema temporal con `root`, carga `schema.sql` y `seed.sql` y lo borra al
 terminar. En GitHub Actions siempre se ejecuta.
 
-**Verificación de arranque del cierre (2026-12-03):** en un checkout limpio se
-copió `.env.example`, se inició MySQL 8.4 con un volumen aislado, y se comprobó
-el seed (3 usuarios y 5 categorías). Se ejecutó `npm ci`, las 51 pruebas del
-backend pasaron sin omisiones, y la API respondió correctamente en
-`/api/health`, `/api/health/db` y al login demo. Se usó el puerto 3307 y un
-nombre de contenedor temporal porque el 3306 ya estaba ocupado; no se modificó
-la base existente. Esta comprobación no cubre el arranque de Flutter ni sustituye
-la prueba A5 con Android y servicios públicos.
-
 Para iniciar sesión, la API firma tokens JWT con `JWT_SECRET` (mínimo 32 caracteres) y
 `JWT_EXPIRES_IN` (por defecto `8h`). **Si falta `JWT_SECRET`, o si `JWT_EXPIRES_IN` no es
 válido, el servidor no arranca.** Si ya tienes un `.env`, copia desde `.env.example` las líneas
@@ -413,14 +404,6 @@ El archivo se guarda en `backend/uploads` por defecto y su descarga requiere el 
 En Docker el comando anterior conserva los archivos con el volumen `sigse-api-uploads`.
 
 ### 4.6 Despliegue en producción
-
-**Producción desde el 2 de diciembre de 2026:** la web y la API están disponibles en
-[https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org); la API usa la ruta `/api`.
-El endpoint [`/api/health`](https://sigse-uaa.duckdns.org/api/health) confirma que el servicio
-responde. El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) publica
-`SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para Linux; los tres clientes usan la API de
-producción. Los pasos siguientes permiten repetir el despliegue en otro servidor: sustituye
-`<DOMINIO>` y `<IP>` por los valores de ese entorno.
 
 Un solo servidor Ubuntu 24.04 con Docker. `docker-compose.prod.yml` levanta MySQL, la API y
 Caddy. Caddy sirve la web y la API en el mismo dominio y obtiene el certificado HTTPS
