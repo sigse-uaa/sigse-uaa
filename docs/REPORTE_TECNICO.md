@@ -1,10 +1,8 @@
 # Reporte técnico y defensa — SIGSE
 
 > Este documento conserva la **estructura de 22 secciones** y el guion de la
-> presentación. El borrador del reporte está en
-> [`docs/reporte/REPORTE_SIGSE.md`](reporte/REPORTE_SIGSE.md). Sus campos entre
-> corchetes y su lista editorial indican lo que falta confirmar antes de la
-> entrega académica.
+> presentación. El reporte está en
+> [`docs/reporte/REPORTE_SIGSE.md`](reporte/REPORTE_SIGSE.md).
 
 ---
 
