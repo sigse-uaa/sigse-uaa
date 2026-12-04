@@ -378,6 +378,15 @@ caracteres especiales de la contraseña.
 La suite crea un esquema temporal con `root`, carga `schema.sql` y `seed.sql` y lo borra al
 terminar. En GitHub Actions siempre se ejecuta.
 
+**Verificación de arranque del cierre (2026-12-03):** en un checkout limpio se
+copió `.env.example`, se inició MySQL 8.4 con un volumen aislado, y se comprobó
+el seed (3 usuarios y 5 categorías). Se ejecutó `npm ci`, las 51 pruebas del
+backend pasaron sin omisiones, y la API respondió correctamente en
+`/api/health`, `/api/health/db` y al login demo. Se usó el puerto 3307 y un
+nombre de contenedor temporal porque el 3306 ya estaba ocupado; no se modificó
+la base existente. Esta comprobación no cubre el arranque de Flutter ni sustituye
+la prueba A5 con Android y servicios públicos.
+
 Para iniciar sesión, la API firma tokens JWT con `JWT_SECRET` (mínimo 32 caracteres) y
 `JWT_EXPIRES_IN` (por defecto `8h`). **Si falta `JWT_SECRET`, o si `JWT_EXPIRES_IN` no es
 válido, el servidor no arranca.** Si ya tienes un `.env`, copia desde `.env.example` las líneas
@@ -412,6 +421,14 @@ El archivo se guarda en `backend/uploads` por defecto y su descarga requiere el 
 En Docker el comando anterior conserva los archivos con el volumen `sigse-api-uploads`.
 
 ### 4.6 Despliegue en producción
+
+**Producción desde el 2 de diciembre de 2026:** la web y la API están disponibles en
+[https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org); la API usa la ruta `/api`.
+El endpoint [`/api/health`](https://sigse-uaa.duckdns.org/api/health) confirma que el servicio
+responde. El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) publica
+`SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para Linux; los tres clientes usan la API de
+producción. Los pasos siguientes permiten repetir el despliegue en otro servidor: sustituye
+`<DOMINIO>` y `<IP>` por los valores de ese entorno.
 
 Un solo servidor Ubuntu 24.04 con Docker. `docker-compose.prod.yml` levanta MySQL, la API y
 Caddy. Caddy sirve la web y la API en el mismo dominio y obtiene el certificado HTTPS

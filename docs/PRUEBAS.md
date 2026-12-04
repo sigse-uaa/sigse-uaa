@@ -34,6 +34,18 @@
 
 ## 2. Pruebas obligatorias del PDF
 
+### Estado de evidencia para el cierre
+
+| Prueba | Evidencia disponible | Estado verificable |
+| --- | --- | --- |
+| 9.1 Comunicación entre dispositivos | Capturas y videos del flujo web ↔ Android con la API local | Validada el 2026-12-03 y firmada. |
+| 9.2 Persistencia | Reinicio del servidor (2026-12-02) y de la API y MySQL (2026-12-03) en producción | Validada; falta la firma de quien verifica. |
+| 9.3 Conexión / offline | Cinco capturas web locales del 2026-12-02 | Validada en Chrome con la API local. |
+| 9.4 Recursos móviles | Matriz por recurso con el APK oficial en Android físico y la web pública (2026-12-03) | Ejecutada; falta confirmar la fluidez de las animaciones y las firmas. |
+| 9.5 Validaciones y reglas | 12 casos de validación y 14 transiciones (T1–T14) con sus códigos HTTP | Ejecutada localmente el 2026-12-03 y firmada. |
+
+El detalle, la evidencia y el alcance de cada prueba están en su sección.
+
 ### 9.1 Comunicación entre dispositivos
 
 | Paso | Acción | Resultado esperado | Evidencia |
@@ -61,18 +73,14 @@ físico conectado por USB. La app de prueba inició sesión como
 Para instalarla en paralelo se usó una copia temporal con un identificador
 separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
 omitida. La web y la copia de Android usaron la API local de la computadora de
-Diana. Esta evidencia acredita la comunicación en el entorno local. Queda por
-repetir la prueba con el APK oficial `SIGSE.apk` contra la API de producción.
+Diana. Esta evidencia acredita la comunicación en el entorno local. El APK oficial `SIGSE.apk`
+con la API de producción se probó después en la [prueba 9.4](#94-recursos-móviles).
 [Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
 
-Las capturas revisadas después muestran el folio `SIG-2026-00010` en la web
-y en Android, con los mismos datos, foto adjunta e historial de creación y
-evidencia. En la web figura como `pendiente` y en ambas vistas solo aparece
-la acción «Cancelar». Esto confirma la consulta del mismo registro en ambos
-dispositivos. Las capturas originales quedan fuera del repositorio porque
-incluyen una foto personal y coordenadas. Después, desde el Panel de Android,
-se asignó, inició y finalizó ese mismo folio. Se verificó en la API la
-secuencia `pendiente → asignada → en_proceso → finalizada`.
+Las capturas revisadas muestran el folio `SIG-2026-00010` en web y Android con los mismos datos,
+la foto adjunta y el historial. Desde el Panel de Android se asignó, inició y finalizó ese folio;
+la API confirmó `pendiente → asignada → en_proceso → finalizada`. Las capturas originales se
+conservan localmente porque incluyen una foto personal y coordenadas.
 
 **Videos revisados.** Una segunda ejecución usó el folio `SIG-2026-00012`
 con los dispositivos en orden inverso al de la tabla. La cuenta general lo
@@ -347,7 +355,7 @@ sesión desde **Perfil**, debe aparecer el login con el tema elegido.
 | Android emulador | ____ | Diana | ⬜ |
 | Web Chrome | ____ | Edson | ⬜ |
 | Web Firefox/Edge | ____ | Edson | ⬜ |
-| Linux escritorio | ____ | Edson | ⬜ |
+| Linux escritorio | Release v1.0.0 | Edson | Disponible; registrar ejecución manual si se requiere |
 
 ---
 

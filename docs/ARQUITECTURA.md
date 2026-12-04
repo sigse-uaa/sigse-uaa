@@ -445,6 +445,13 @@ Los comandos exactos están en **README §4.6**. Los archivos son:
   `DB_ROOT_PASSWORD`, `JWT_SECRET` y `JWT_EXPIRES_IN`. El compose fija `NODE_ENV`, `DB_HOST`,
   `DB_PORT`, `PORT`, `UPLOAD_DIR` y `CORS_ORIGIN`.
 
+#### Estado publicado
+
+La web y la API están desplegadas en [https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org).
+El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) incluye el APK
+Android y el paquete de escritorio Linux. Los tres clientes usan la API de producción. SIGSE
+registra coordenadas y precisión; no incluye un mapa integrado.
+
 #### Costos y responsables
 
 | Concepto | Costo estimado | Nota |
