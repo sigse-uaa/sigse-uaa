@@ -98,7 +98,26 @@ que finaliza desde Android y se comprueba en la web.
 | 4 | Consultar la inspección | Sigue existiendo con los mismos datos |
 | 5 | Verificar evidencia | Archivo sigue en `/uploads` |
 
-**Dueño:** Edson (E4) · **Verifica:** Diana · **Fecha:** ____ · **Estado:** ⬜
+**Dueño:** Edson (E4) · **Verifica:** Diana · **Fecha:** 2026-12-02 y 2026-12-03 · **Estado:** ✅ Validada en producción
+
+**Firma de quien ejecuta:** Edson Leonardo Sánchez Montalvo · **Firma de quien verifica:** pendiente
+
+Se ejecutó en el servidor de producción (https://sigse-uaa.duckdns.org) con cuentas de prueba
+temporales, en lugar de `npm run dev` y el compose local. La API y MySQL corren con
+`docker-compose.prod.yml`; los datos viven en el volumen `mysql_data` y las fotos en `uploads`.
+
+1. **Reinicio completo del servidor (2026-12-02).** Se registró un usuario, se creó una
+   inspección y se le subió una foto. Después se ejecutó `reboot` en el servidor. Al volver, los
+   contenedores arrancaron solos, `GET /api/health/db` respondió `database: connected` y la
+   inspección y la foto seguían disponibles (descarga `200` con token y `401` sin token).
+2. **Reinicio de la API y de MySQL (2026-12-03).** Con una inspección finalizada desde la app
+   (formulario con foto, asignación, inicio y finalización), se ejecutó
+   `docker compose -f docker-compose.prod.yml restart api db`. Después del reinicio la inspección
+   conservó sus datos y su estado, el historial seguía completo y la foto descargada tenía el
+   mismo SHA-256 que antes del reinicio.
+
+Al terminar se borraron solo los datos de las cuentas de prueba (inspecciones, fotos y cuentas).
+No se tomaron capturas: la comprobación se hizo con peticiones a la API de producción.
 
 ### 9.3 Conexión / offline
 
@@ -110,7 +129,7 @@ que finaliza desde Android y se comprueba en la web.
 | 4 | Intentar crear/editar | Mensaje claro; no se pierde el formulario |
 | 5 | Restaurar conexión y refrescar | Datos actualizados, aviso desaparece |
 
-**Dueño:** Diana (D3) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
+**Dueño:** Diana (D3) · **Verifica:** Edson · **Fecha:** 2026-12-02 · **Estado:** ✅ Validada en Chrome con la API local
 
 Con el seed cargado, combina una búsqueda con estado, prioridad y categoría.
 Con una cuenta de operador, comprueba también «Creadas por mí» y «Asignadas a
@@ -264,7 +283,7 @@ El backend no tiene linter; su verificación es `npm test`.
 | Registro | correo duplicado, contraseña débil, éxito |
 | Inicio | carga de conteos, rol usuario vs operador, sin red |
 | Listado | paginación, búsqueda, filtros, vacío, error, caché |
-| Detalle | datos, mapa, evidencias, historial, permisos |
+| Detalle | datos, ubicación, evidencias, historial, permisos |
 | Formulario | validaciones, cámara, galería, GPS, acelerómetro, edición |
 | Panel operador | asignar, iniciar, finalizar (regla), cancelar |
 | Perfil | cambiar nombre, tema, cerrar sesión, limpiar caché |
