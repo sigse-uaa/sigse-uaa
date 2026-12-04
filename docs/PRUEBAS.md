@@ -13,7 +13,7 @@
 | Entorno | Uso |
 | --- | --- |
 | Local | Desarrollo diario (MySQL Docker + API local + Flutter) |
-| Desplegado | Pruebas 9.1–9.3 con web + Android |
+| Desplegado | Pruebas 9.1–9.4 con web + Android |
 | Dispositivo físico | Cámara, GPS, acelerómetro, permisos |
 
 ### 1.2 Datos
@@ -127,25 +127,67 @@ Ejecución local en Chrome con la API y el seed de MySQL, 2 de diciembre de 2026
 
 ### 9.4 Recursos móviles
 
+El 3 de diciembre A5 pasó de Alonso a Diana Ruth para ejecutar la prueba en un
+Android físico. Usar el [APK oficial v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0)
+y la [web pública](https://sigse-uaa.duckdns.org/), ambos con la API de producción.
+
+Registrar una fila por plataforma ejecutada. Anotar la fecha, el modelo y la
+versión de Android, o el navegador y su versión. Adjuntar una captura o video
+por fila y, cuando corresponda, el folio de la inspección de prueba.
+
+| Recurso | Plataforma | Comprobación | Resultado | Fecha y dispositivo | Evidencia / Issue |
+| --- | --- | --- | --- | --- | --- |
+| Cámara | Android | Tomar una foto en el formulario, ver la miniatura, guardar y abrir la foto desde el detalle. | Pasó. La foto tomada apareció en el formulario y abrió desde el detalle. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00004`. El detalle mostró la foto y el historial registró «Evidencia agregada». |
+| Galería | Android | Elegir una imagen, ver la miniatura, guardar y confirmar que la imagen abre desde el detalle. | Pasó. La imagen seleccionada apareció en el formulario y abrió desde el detalle. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00005` · Historial «Evidencia agregada» y visor abierto. |
+| Galería | Web | Elegir una imagen, guardar y confirmar que la imagen abre desde el detalle. | Pasó. La imagen apareció en el formulario y cargó en el detalle guardado. | 2026-12-03 · Samsung SM-S931B, Chrome 158.0.8127.92 | `SIG-2026-00006` · [Imagen cargada](evidencia/prueba-9.4-galeria-web-2026-12-03.png) |
+| Geolocalización | Android | Obtener latitud, longitud y precisión. Guardar y verificar las coordenadas al reabrir el folio. | Pasó. El formulario mostró coordenadas y precisión. El detalle volvió a mostrar latitud y longitud después de guardar. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00005` · Comprobación por ADB sin adjuntar las coordenadas. |
+| Geolocalización | Web | Permitir ubicación, obtener latitud, longitud y precisión, y verificar las coordenadas guardadas. | Pasó. El navegador obtuvo coordenadas y precisión. El detalle mostró ambas coordenadas después de guardar. | 2026-12-03 · Samsung SM-S931B, Chrome 158.0.8127.92 | `SIG-2026-00006` · Verificación visual sin adjuntar las coordenadas. |
+| Permisos | Android | Denegar cámara y ubicación por separado, comprobar el mensaje en cada caso, habilitar el permiso y reintentar. | Pasó. Ambos permisos mostraron un aviso al denegarlos. Tras aceptarlos, la cámara abrió y la ubicación se obtuvo. | 2026-12-03 · Samsung SM-S931B, Android 17 | [Aviso de cámara](evidencia/prueba-9.4-permiso-camara-android-2026-12-03.png) · Aviso de ubicación comprobado por ADB. |
+| Mapa | Android y web | El mapa se retiró del alcance el 27 de noviembre. | No aplica | — | — |
+| Acelerómetro | Android | Medir la inclinación, capturar el ángulo, guardar y comprobar `tiltDegrees` al consultar el folio. | Pasó. Se capturaron 89.02° y el detalle mostró el mismo valor al reabrir la inspección. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00004` · [Medición en el formulario](evidencia/prueba-9.4-inclinacion-android-2026-12-03.png) |
+| Gestos | Android | Actualizar tirando del listado, deslizar una tarjeta en el Panel de operador y mantener presionada una miniatura para ampliarla. | Pasó. Tirar del listado activó la actualización, mantener presionada la miniatura abrió el visor y deslizar en el Panel pidió confirmación. Al confirmar, el folio de prueba quedó cancelado. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00004` · [Actualización](evidencia/prueba-9.4-actualizar-android-2026-12-03.png) · [Confirmación al deslizar](evidencia/prueba-9.4-deslizar-android-2026-12-03.png) |
+| Animaciones | Android | Abrir el detalle y cambiar el estado como operador. Verificar que las transiciones sean fluidas. | Abrió el detalle y pasó de en proceso a finalizada sin errores. El historial registró la transición. La captura acredita el estado final observado. | 2026-12-03 · Samsung SM-S931B, Android 17 | `SIG-2026-00006` · [Estado finalizado](evidencia/prueba-9.4-finalizacion-android-2026-12-03.png) |
+| Animaciones | Web | Abrir el detalle y cambiar el estado como operador. Verificar que las transiciones sean fluidas. | Abrió el detalle y pasó de pendiente a asignada y luego a en proceso sin errores. La captura acredita el estado final observado. | 2026-12-03 · Samsung SM-S931B, Chrome 158.0.8127.92 | `SIG-2026-00006` · [Estado en proceso](evidencia/prueba-9.4-estado-web-2026-12-03.png) |
+
+**Comprobación del despliegue (2026-12-03, Windows).** Se verificó que el Release
+v1.0.0 incluye `SIGSE.apk`, que la web y `main.dart.js` responden HTTP `200` y que
+`GET /api/health/db` responde HTTP `200` con `database: connected`. Estas consultas
+comprueban disponibilidad. Los flujos del formulario siguen pendientes.
+
+**Instalación y arranque en Android físico.** En un Samsung SM-S931B con Android
+17, se reemplazó la instalación principal porque sus firmas eran incompatibles
+con las del Release. Se instaló `SIGSE.apk` v1.0.0, se comprobó que el SHA-256
+del APK instalado coincide con el publicado y se confirmó el arranque en primer
+plano mediante ADB. La copia D5 permanece instalada. Se inició sesión con una
+cuenta general y se abrió el formulario de nueva inspección en el APK oficial.
+
+Para cada fallo, registrar un Issue con plataforma, versión, pasos, resultado
+esperado, resultado observado y evidencia. Si la app se cierra o el fallo impide
+el flujo principal, corregirlo y repetir la prueba antes de la entrega.
+
+**Ejecuta:** Diana Ruth Gutiérrez Márquez · **Verifica:** Edson Leonardo Sánchez Montalvo
+
+**Firma de quien ejecuta:** pendiente · **Firma de quien verifica:** pendiente
+
+Durante los flujos ejecutados no se observaron cierres de la app ni bloqueos
+del flujo principal. Las capturas de estado documentan el resultado de las
+transiciones en producción. Como referencia complementaria, los videos locales
+de la [prueba 9.1](#91-comunicación-entre-dispositivos) duran 2:14 (creación) y
+1:51 (cambio de estado). Corresponden al entorno local. Queda pendiente la
+verificación visual de la fluidez en el APK oficial y la web pública.
+
+#### Comprobaciones complementarias de D4 y A4
+
 | Recurso | Acción | Resultado esperado | Plataforma |
 | --- | --- | --- | --- |
-| Cámara | Tomar foto en el formulario | Miniatura y subida correcta | Android |
-| Galería | Elegir imagen existente | Se adjunta y sube | Android/Web |
-| Geolocalización | Obtener ubicación | Lat/lng y precisión visibles | Android/Web |
-| Permisos | Denegar cámara/ubicación | Mensaje explicativo y opción de reintentar | Android |
 | Ubicación | Abrir una inspección con y sin coordenadas | El detalle muestra latitud y longitud o indica que faltan | Android/Web |
 | Fotos del detalle | Abrir una foto real y ampliar con dos dedos. Abrir una inspección del seed con una foto inexistente | La foto real carga con la sesión activa y admite zoom. La foto inexistente muestra «Foto no disponible» | Android/Web |
-| Acelerómetro | Medir inclinación de la señal | Ángulo mostrado y guardado (`tilt_degrees`) | Android |
-| Gestos | Pull-to-refresh, swipe, long-press | Acciones funcionan sin errores | Android |
-| Animaciones | Abrir detalle / cambiar estado | Transición Hero del título al abrir el detalle y transiciones fluidas al cambiar estado | Todas |
 
 Para D4, abrir desde el listado una inspección del seed y otra creada desde la app. Verificar los datos y el orden del historial. Al solicitar una inspección ajena con una cuenta general, comprobar el mensaje de 403. Para un ID inexistente, comprobar el mensaje de 404. En ambos casos, la flecha superior debe volver al listado.
 
 En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección. Abrirla desde el listado, tocar la miniatura y comprobar que la foto se puede ampliar.
 
 Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una inspección pendiente y asignarla, iniciarla y finalizarla. En cada paso el estado cambia con una animación y el historial agrega el movimiento. Deslizar a la izquierda una tarjeta del panel pide confirmación y la cancela.
-
-**Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
 
 ### 9.5 Validaciones y reglas
 

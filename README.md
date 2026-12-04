@@ -48,8 +48,8 @@ y [`docs/requisitos/sistema-09-inspeccion-senalizacion.md`](docs/requisitos/sist
 | Integrante | Puntos | Rol principal | Módulos |
 | --- | ---: | --- | --- |
 | **Edson Leonardo Sánchez Montalvo** | 35 | Líder técnico / integración | repo, GitHub, CI, core Flutter, registro/login/JWT (API), auth UI, builds, despliegue, reporte |
-| **Diana Ruth Gutiérrez Márquez** | 33 | Datos y backend de identidad | modelo de datos, seed, usuarios/categorías (API), listado/detalle Flutter, caché, perfil |
-| **Alonso Herrera Benavides** | 34 | Núcleo operativo y recursos móviles | esqueleto del backend, inspecciones/evidencias/historial/estados, formulario, panel operador, cámara/geo/sensor |
+| **Diana Ruth Gutiérrez Márquez** | 34 | Datos y backend de identidad | modelo de datos, seed, usuarios/categorías (API), listado/detalle Flutter, caché, perfil, prueba 9.4 |
+| **Alonso Herrera Benavides** | 33 | Núcleo operativo y recursos móviles | esqueleto del backend, inspecciones/evidencias/historial/estados, formulario, panel operador, cámara/geo/sensor |
 
 El detalle de tareas, dependencias y criterios de aceptación está en
 [`docs/PLAN_TRABAJO.md`](docs/PLAN_TRABAJO.md#4-división-equitativa-del-trabajo).

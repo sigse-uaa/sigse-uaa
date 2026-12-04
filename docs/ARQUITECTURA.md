@@ -461,7 +461,8 @@ Los comandos exactos están en **README §4.6**. Los archivos son:
 | Almacenamiento externo | 0–5 USD/mes | No es necesario si se usa un volumen del VPS |
 
 **Trabajo:** el despliegue es la tarea **E4 de Edson** (7 puntos). Diana apoya con la base de
-datos y Alonso con uploads, pruebas móviles y verificación desde otro dispositivo (A5). Todos
+datos, las pruebas móviles y la verificación desde otro dispositivo (A5). Alonso apoya con
+uploads. Todos
 deben saber explicar la topología en la defensa.
 
 **Dinero:** el profesor no exige un hosting de pago. Si se usa Oracle Free Tier o créditos de
