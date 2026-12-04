@@ -34,6 +34,19 @@
 
 ## 2. Pruebas obligatorias del PDF
 
+### Estado de evidencia para el cierre
+
+| Prueba | Evidencia disponible | Estado verificable |
+| --- | --- | --- |
+| 9.1 Comunicación entre dispositivos | Captura Android y registro de ejecución local en esta sección | Validada localmente; queda pendiente repetir con APK oficial y API pública. |
+| 9.2 Persistencia | No hay fecha, resultado ni archivo de evidencia registrado | Pendiente de confirmar con el ejecutor. |
+| 9.3 Conexión / offline | Cinco capturas web locales del 2026-12-02 | Evidencia disponible; falta completar fecha, estado y revisión en el registro. |
+| 9.4 Recursos móviles | La matriz siguiente describe los casos, pero no hay capturas ni video registrados | Pendiente de ejecución en Android físico y web pública. |
+| 9.5 Validaciones y reglas | Resultados HTTP y pruebas automatizadas descritos en esta sección | Ejecutada localmente el 2026-12-03; no representa una prueba de producción. |
+
+Este índice distingue evidencia existente de ejecución pendiente. No implica que
+las filas sin firma hayan sido verificadas por otro integrante.
+
 ### 9.1 Comunicación entre dispositivos
 
 | Paso | Acción | Resultado esperado | Evidencia |
@@ -146,6 +159,20 @@ En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección
 Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una inspección pendiente y asignarla, iniciarla y finalizarla. En cada paso el estado cambia con una animación y el historial agrega el movimiento. Deslizar a la izquierda una tarjeta del panel pide confirmación y la cancela.
 
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
+
+**Registro de A5 (2026-12-03).** No se ejecutó esta matriz. En el entorno de
+revisión estaban disponibles macOS y Chrome, pero no un Android físico. Flutter
+intentó buscar por red un iPhone registrado, pero la conexión inalámbrica falló
+y el teléfono no apareció como dispositivo disponible. El README y la guía de
+despliegue aún usan `<DOMINIO>` como marcador; tampoco se encontró una URL pública
+verificable ni un APK oficial referenciado en el repositorio. Por ello no se pudieron
+probar la web desplegada ni la app Android contra la API de producción. No se
+crearon capturas simuladas ni se registraron resultados como aprobados. Esta es
+una limitación del entorno; no demuestra un defecto de la app. Para cerrar A5
+hace falta conectar un Android físico e indicar o habilitar la URL y el APK
+oficiales. Al completar cada fila, guardar evidencia como
+`docs/evidencia/prueba-9.4-paso-N-fecha.png` y agregar ejecutor, verificador y
+fecha real.
 
 ### 9.5 Validaciones y reglas
 
