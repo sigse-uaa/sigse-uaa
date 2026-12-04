@@ -1,10 +1,7 @@
 # Reporte técnico y defensa — SIGSE
 
-> Este documento conserva la **estructura de 22 secciones** y el guion de la
-> presentación. El borrador del reporte está en
-> [`docs/reporte/REPORTE_SIGSE.md`](reporte/REPORTE_SIGSE.md). Sus campos entre
-> corchetes y su lista editorial indican lo que falta confirmar antes de la
-> entrega académica.
+> Este documento es el **guion** del reporte (22 secciones del PDF) y de la presentación.
+> No sustituye al reporte final; sirve para repartir la redacción y no olvidar nada.
 
 ---
 
@@ -37,9 +34,11 @@
 
 ### Alcance de la evidencia de la prueba 9.1
 
-El 3 de diciembre de 2026 se comprobó la comunicación entre web y Android con la API local.
-Después se probó el APK oficial `SIGSE.apk` del Release v1.0.0 con la API de producción. Consulta
-el alcance y los resultados de la [prueba 9.1](PRUEBAS.md#91-comunicación-entre-dispositivos).
+El 3 de diciembre de 2026 se comprobó la comunicación entre la web y un teléfono
+Android con la API local de la computadora de Diana. En el teléfono se instaló
+una copia de la app con otro identificador y sin el códec nativo HEIC. La
+validación con el APK oficial `SIGSE.apk` y la API de producción queda pendiente.
+Consulta la [evidencia y los resultados de la prueba 9.1](PRUEBAS.md#91-comunicación-entre-dispositivos).
 
 ### Reglas de redacción
 
@@ -153,7 +152,7 @@ El profesor puede preguntar a cualquiera sobre cualquier componente. Preparar re
 - [ ] Resultados de tests (`npm test`, `flutter test`, CI).
 - [ ] Issues/PRs con revisión.
 - [ ] Tablero Projects con columnas y tarjetas.
-- [x] URL web, APK Android y build de escritorio Linux publicados en Release v1.0.0.
+- [ ] URL web, APK y build de escritorio.
 - [ ] Reporte PDF y presentación.
 
 ---

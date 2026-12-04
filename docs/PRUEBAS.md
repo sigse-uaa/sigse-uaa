@@ -34,20 +34,6 @@
 
 ## 2. Pruebas obligatorias del PDF
 
-### Estado de evidencia para el cierre
-
-| Prueba | Evidencia disponible | Estado verificable |
-| --- | --- | --- |
-| 9.1 Comunicación entre dispositivos | Flujo local documentado y prueba del APK oficial con la API pública | Verificada en entorno local y con la versión publicada; se conserva el alcance de cada ejecución. |
-| 9.2 Persistencia | No hay fecha, resultado ni archivo de evidencia registrado | Pendiente de confirmar con el ejecutor. |
-| 9.3 Conexión / offline | Cinco capturas web locales del 2026-12-02 | Evidencia disponible; falta completar fecha, estado y revisión en el registro. |
-| 9.4 Recursos móviles | APK oficial y web pública disponibles; prueba del APK realizada | Completar evidencia individual y firmas de cámara, galería, ubicación, permisos, acelerómetro, gestos y animaciones. |
-| 9.5 Validaciones y reglas | Resultados HTTP y pruebas automatizadas descritos en esta sección | Ejecutada localmente el 2026-12-03; no representa una prueba de producción. |
-
-El índice resume los resultados registrados y los casos que requieren completar evidencia o
-firmas. La disponibilidad de una versión publicada se distingue de la verificación manual de
-cada recurso.
-
 ### 9.1 Comunicación entre dispositivos
 
 | Paso | Acción | Resultado esperado | Evidencia |
@@ -75,14 +61,18 @@ físico conectado por USB. La app de prueba inició sesión como
 Para instalarla en paralelo se usó una copia temporal con un identificador
 separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
 omitida. La web y la copia de Android usaron la API local de la computadora de
-Diana. Esta evidencia acredita la comunicación en el entorno local. La prueba posterior del APK oficial
-`SIGSE.apk` contra la API de producción queda registrada en el cierre de A5.
+Diana. Esta evidencia acredita la comunicación en el entorno local. Queda por
+repetir la prueba con el APK oficial `SIGSE.apk` contra la API de producción.
 [Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
 
-Las capturas revisadas muestran el folio `SIG-2026-00010` en web y Android con los mismos datos,
-la foto adjunta y el historial. Desde el Panel de Android se asignó, inició y finalizó ese folio;
-la API confirmó `pendiente → asignada → en_proceso → finalizada`. Las capturas originales se
-conservan localmente porque incluyen una foto personal y coordenadas.
+Las capturas revisadas después muestran el folio `SIG-2026-00010` en la web
+y en Android, con los mismos datos, foto adjunta e historial de creación y
+evidencia. En la web figura como `pendiente` y en ambas vistas solo aparece
+la acción «Cancelar». Esto confirma la consulta del mismo registro en ambos
+dispositivos. Las capturas originales quedan fuera del repositorio porque
+incluyen una foto personal y coordenadas. Después, desde el Panel de Android,
+se asignó, inició y finalizó ese mismo folio. Se verificó en la API la
+secuencia `pendiente → asignada → en_proceso → finalizada`.
 
 **Videos revisados.** Una segunda ejecución usó el folio `SIG-2026-00012`
 con los dispositivos en orden inverso al de la tabla. La cuenta general lo
@@ -156,14 +146,6 @@ En Chrome, adjuntar un archivo HEIC desde el formulario y guardar la inspección
 Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una inspección pendiente y asignarla, iniciarla y finalizarla. En cada paso el estado cambia con una animación y el historial agrega el movimiento. Deslizar a la izquierda una tarjeta del panel pide confirmación y la cancela.
 
 **Dueño:** Alonso (A5) · **Verifica:** Edson · **Fecha:** ____ · **Estado:** ⬜
-
-**Registro de A5 (actualizado el 2026-12-04).** La web y la API públicas están disponibles en
-[https://sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org), y el endpoint de salud responde.
-El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) publica `SIGSE.apk`
-y `SIGSE-linux-x64.tar.gz`. El APK oficial se probó con la API de producción. La matriz 9.4 aún
-requiere registrar y firmar los resultados de cámara, galería, ubicación, permisos, acelerómetro,
-gestos y animaciones. Agrega ejecutor, verificador, fecha y evidencia con el patrón
-`docs/evidencia/prueba-9.4-paso-N-fecha.png`.
 
 ### 9.5 Validaciones y reglas
 
@@ -282,7 +264,7 @@ El backend no tiene linter; su verificación es `npm test`.
 | Registro | correo duplicado, contraseña débil, éxito |
 | Inicio | carga de conteos, rol usuario vs operador, sin red |
 | Listado | paginación, búsqueda, filtros, vacío, error, caché |
-| Detalle | datos, ubicación, evidencias, historial, permisos |
+| Detalle | datos, mapa, evidencias, historial, permisos |
 | Formulario | validaciones, cámara, galería, GPS, acelerómetro, edición |
 | Panel operador | asignar, iniciar, finalizar (regla), cancelar |
 | Perfil | cambiar nombre, tema, cerrar sesión, limpiar caché |
@@ -304,7 +286,7 @@ sesión desde **Perfil**, debe aparecer el login con el tema elegido.
 | Android emulador | ____ | Diana | ⬜ |
 | Web Chrome | ____ | Edson | ⬜ |
 | Web Firefox/Edge | ____ | Edson | ⬜ |
-| Linux escritorio | Release v1.0.0 | Edson | Disponible; registrar ejecución manual si se requiere |
+| Linux escritorio | ____ | Edson | ⬜ |
 
 ---
 
