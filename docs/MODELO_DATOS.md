@@ -281,7 +281,7 @@ INDEX fk_evidences_users (uploaded_by)
 - 5 categorías temáticas.
 - 3 usuarios: `operador1` (id 1), `operador2` (id 2) y `usuario` (id 3, usuario general).
 - 6 inspecciones en todos los estados, con edificio, área y coordenadas aproximadas dentro de
-  Ciudad Universitaria (ficticias, para que el mapa tenga qué mostrar).
+  Ciudad Universitaria (ficticias, para probar la ubicación en el detalle).
 - Evidencias de ejemplo con rutas placeholder (los archivos reales se suben en la demo).
 - Historial coherente con cada estado.
 

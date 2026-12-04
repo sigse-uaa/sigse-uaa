@@ -6,11 +6,21 @@ rutas de circulación y elementos de seguridad en espacios universitarios.
 Proyecto final de **Programación de Dispositivos Móviles** — Ingeniería en Sistemas
 Computacionales, Centro de Ciencias Básicas, Universidad Autónoma de Aguascalientes.
 
-> **SIGSE v1.0.0 está desplegado.** La web y la API están disponibles en
-> [sigse-uaa.duckdns.org](https://sigse-uaa.duckdns.org). El [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0)
-> incluye `SIGSE.apk` para Android y `SIGSE-linux-x64.tar.gz` para escritorio Linux. Las tres
-> versiones usan la API de producción y permiten registrar y atender inspecciones con evidencia,
-> ubicación, roles e historial.
+> **Estado actual: versión 1.0.0 entregada y desplegada.** La app Flutter (Android, web y
+> Linux) y la API Express con MySQL 8.4 cubren registro e inicio de sesión, roles, inspecciones con
+> foto, ubicación e inclinación, listado con filtros y caché sin conexión, detalle con historial,
+> panel del operador y perfil.
+
+| Para probar | Enlace |
+| --- | --- |
+| Versión web | <https://sigse-uaa.duckdns.org> |
+| APK Android y versión Linux | [Release v1.0.0](https://github.com/sigse-uaa/sigse-uaa/releases/tag/v1.0.0) (`SIGSE.apk` y `SIGSE-linux-x64.tar.gz`) |
+| Estado de la API | <https://sigse-uaa.duckdns.org/api/health> |
+
+Las tres versiones usan la API de producción. Cualquier persona puede crear una cuenta de usuario
+general desde la app; las cuentas de operador se crean en el servidor
+([§4.6](#46-despliegue-en-producción), paso 5). Para Linux, descomprime el `.tar.gz` y ejecuta
+`SIGSE-linux/sigse`.
 
 | Campo | Valor |
 | --- | --- |
@@ -48,15 +58,15 @@ y [`docs/requisitos/sistema-09-inspeccion-senalizacion.md`](docs/requisitos/sist
 | Integrante | Puntos | Rol principal | Módulos |
 | --- | ---: | --- | --- |
 | **Edson Leonardo Sánchez Montalvo** | 35 | Líder técnico / integración | repo, GitHub, CI, core Flutter, registro/login/JWT (API), auth UI, builds, despliegue, reporte |
-| **Diana Ruth Gutiérrez Márquez** | 33 | Datos y backend de identidad | modelo de datos, seed, usuarios/categorías (API), listado/detalle Flutter, caché, perfil |
-| **Alonso Herrera Benavides** | 34 | Núcleo operativo y recursos móviles | esqueleto del backend, inspecciones/evidencias/historial/estados, formulario, panel operador, cámara/geo/sensor |
+| **Diana Ruth Gutiérrez Márquez** | 34 | Datos y backend de identidad | modelo de datos, seed, usuarios/categorías (API), listado/detalle Flutter, caché, perfil, prueba 9.4 |
+| **Alonso Herrera Benavides** | 33 | Núcleo operativo y recursos móviles | esqueleto del backend, inspecciones/evidencias/historial/estados, formulario, panel operador, cámara/geo/sensor |
 
 El detalle de tareas, dependencias y criterios de aceptación está en
 [`docs/PLAN_TRABAJO.md`](docs/PLAN_TRABAJO.md#4-división-equitativa-del-trabajo).
 
 ---
 
-## 3. Stack previsto
+## 3. Stack
 
 | Componente | Tecnología |
 | --- | --- |
@@ -64,8 +74,7 @@ El detalle de tareas, dependencias y criterios de aceptación está en
 | Backend | Node.js 22 + Express (CommonJS), JWT, bcryptjs, Zod, Multer |
 | Base de datos | MySQL 8 (InnoDB, UTF-8, FKs y CHECK) |
 | Persistencia local | `shared_preferences` (sesión, preferencias y caché JSON) |
-| Ubicación | `geolocator` (coordenadas y precisión; sin mapa integrado) |
-| Recursos móviles | `image_picker`, `geolocator`, `sensors_plus`, `connectivity_plus` |
+| Recursos móviles | `image_picker`, `permission_handler`, `geolocator`, `sensors_plus` |
 
 Cualquier cambio a estas decisiones se registra en `docs/PLAN_TRABAJO.md` y, si es estructural,
 en `docs/ARQUITECTURA.md`.
@@ -76,7 +85,7 @@ en `docs/ARQUITECTURA.md`.
 
 ```text
 .
-├── app/                      # Flutter ya creado (base mínima)
+├── app/                      # app Flutter (Android, web y Linux)
 │   ├── lib/core/             # infraestructura compartida
 │   │   ├── config/           # AppConfig (API_BASE_URL, timeout)
 │   │   ├── models/           # User
@@ -85,8 +94,8 @@ en `docs/ARQUITECTURA.md`.
 │   │   ├── storage/          # LocalStorage (shared_preferences)
 │   │   ├── theme/            # tema Material 3
 │   │   └── widgets/          # EmptyState, ErrorView, LoadingView
-│   ├── lib/features/         # autenticación, inspecciones, perfil y shell responsivo
-│   ├── test/                 # pruebas de humo y del core
+│   ├── lib/features/         # auth, home, inspections, profile y shell responsivo
+│   ├── test/                 # pruebas unitarias y de widgets
 │   ├── android/              # plataforma Android
 │   ├── web/                  # plataforma web
 │   └── linux/                # plataforma Linux
@@ -94,16 +103,15 @@ en `docs/ARQUITECTURA.md`.
 ├── database/                 # schema.sql y seed.sql
 ├── docs/                     # requisitos, plan, arquitectura, API, pruebas, reporte
 ├── .github/                  # plantillas de Issues/PR y CI de Flutter y Node.js
-└── docker-compose.yml        # MySQL local reproducible
+├── docker-compose.yml        # MySQL local reproducible
+├── docker-compose.prod.yml   # producción: MySQL, API y Caddy
+└── Caddyfile                 # HTTPS y rutas de la web y la API en producción
 ```
-
-El repositorio incluye la app Flutter, la API Express, el esquema y seed MySQL, y Docker para
-entornos de desarrollo y producción.
 
 Plataformas generadas: **Android, web y Linux**. iOS no está incluido porque el PDF no lo exige;
 si se necesita, se puede agregar después con macOS + Xcode o un servicio de CI con macOS.
 
-### 4.1 Ejecutar en desarrollo
+### 4.1 Ejecutar la app
 
 ```bash
 cd app
@@ -526,6 +534,8 @@ como `android-37.0` y Gradle la busca como `android-37`; si falla con
 
 **Actualizar** después de integrar cambios: en el servidor, `git pull` y
 `docker compose -f docker-compose.prod.yml up -d --build`. Si cambió la app, repite el paso 3.
+Si cambió el `Caddyfile`, agrega `docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`:
+`git pull` lo reemplaza por un archivo nuevo y el contenedor seguiría leyendo el anterior.
 Los cambios de `database/schema.sql` **no** se aplican solos (MySQL solo lo lee con el volumen
 vacío): hay que aplicarlos a mano con un `ALTER TABLE` por `exec -T db mysql`.
 
@@ -567,7 +577,7 @@ Comandos y configuración paso a paso: [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLO
 
 ### Cuentas de prueba de SIGSE
 
-El seed de desarrollo crea estas cuentas para probar el inicio de sesión en SIGSE con el backend conectado a la base local.
+El seed de desarrollo crea estas cuentas para probar el inicio de sesión en SIGSE con el backend conectado a la base local. No existen en producción, donde no se carga el seed.
 
 | Rol | Correo |
 | --- | --- |

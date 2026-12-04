@@ -165,7 +165,8 @@ FutureBuilder<Uint8List>(
   2. Intentar red; si responde, actualizar caché y UI.
   3. Si falla, mantener caché y mostrar banner “Sin conexión · datos del …”.
 - Crear/editar requiere red; si falla, se informa y no se pierde el formulario.
-- `connectivity_plus` detecta pérdida/restauración para reintentar.
+- La pérdida de conexión se detecta por el error de red de `ApiClient` (`NETWORK_ERROR`); al
+  volver la red, el usuario actualiza con el gesto de recarga o el botón «Actualizar inspecciones».
 - No se cachean imágenes binarias; se guardan URLs y se muestran con placeholder.
 
 ### 2.6 Recursos móviles
@@ -175,10 +176,8 @@ FutureBuilder<Uint8List>(
 | Cámara | `image_picker` | Foto de la señal al crear inspección | Selección de archivo |
 | Galería | `image_picker` | Elegir evidencia existente | Igual |
 | Geolocalización | `geolocator` | Latitud/longitud y precisión | Coordenadas manuales o del navegador |
-| Ubicación | `geolocator` | Guardar y consultar coordenadas | Coordenadas manuales o del navegador |
 | Acelerómetro | `sensors_plus` | Medir inclinación de la señal (`tilt_degrees`) | Entrada manual / oculto |
-| Conectividad | `connectivity_plus` | Modo offline y reintento | Igual |
-| Permisos | APIs de cada plugin | Cámara y ubicación | Navegador solicita permisos |
+| Permisos | `permission_handler` y `geolocator` | Cámara y ubicación | Navegador solicita permisos |
 
 Permisos Android en `AndroidManifest.xml`: `INTERNET`, `CAMERA`,
 `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`. Solicitar en runtime con explicación previa.
@@ -467,7 +466,8 @@ registra coordenadas y precisión; no incluye un mapa integrado.
 | Almacenamiento externo | 0–5 USD/mes | No es necesario si se usa un volumen del VPS |
 
 **Trabajo:** el despliegue es la tarea **E4 de Edson** (7 puntos). Diana apoya con la base de
-datos y Alonso con uploads, pruebas móviles y verificación desde otro dispositivo (A5). Todos
+datos, las pruebas móviles y la verificación desde otro dispositivo (A5). Alonso apoya con
+uploads. Todos
 deben saber explicar la topología en la defensa.
 
 **Dinero:** el profesor no exige un hosting de pago. Si se usa Oracle Free Tier o créditos de

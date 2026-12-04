@@ -33,7 +33,7 @@ Projects, ramas y PRs; despliegue y defensa individual.
 | Historial | `inspection_history` con actor, fecha, estados y comentario |
 | Regla de negocio | Finalizar exige `review_result` + `final_condition` (backend + CHECK SQL) |
 | Fotografía | `image_picker` (cámara y galería) + subida multipart |
-| Geolocalización | `geolocator` + visualización con `flutter_map`/OSM |
+| Geolocalización | `geolocator`: latitud, longitud y precisión guardadas y visibles en el detalle |
 | Acelerómetro | Medición de inclinación de la señal (`tilt_degrees`) como nivel |
 | Gestos y animaciones | Swipe, long-press, pull-to-refresh, Hero, AnimatedSwitcher |
 | Persistencia local | Sesión, preferencias y caché JSON de inspecciones con `shared_preferences` |
@@ -51,6 +51,12 @@ Projects, ramas y PRs; despliegue y defensa individual.
 - Recuperación de contraseña por correo (se puede simular con cambio autenticado).
 - App publicada en Google Play (basta APK).
 
+> **Ajuste de alcance (27 nov):** para llegar a la entrega del 3 de diciembre se quitaron el mapa
+> (el detalle muestra latitud y longitud), la paginación infinita (una página de 50), las
+> evidencias en PDF (solo fotos), el cambio de contraseña en la app y el rate limiting del login.
+> El panel del operador es el listado de D3 más las acciones del detalle. Las tablas de tareas de
+> la §4 conservan el plan original; el detalle de cada recorte está en su Issue.
+
 ---
 
 ## 2. Decisiones técnicas
@@ -63,7 +69,6 @@ Projects, ramas y PRs; despliegue y defensa individual.
 | Validación | Zod | Mensajes claros y esquemas reutilizables |
 | Estado Flutter | Provider + ChangeNotifier | Oficial, suficiente, defendible |
 | HTTP | `http` + wrapper propio | Control de errores y multipart sin magia |
-| Mapas | `flutter_map` + OSM | Sin tarjeta ni API key |
 | Offline | `shared_preferences` con JSON | Funciona en Android, web y escritorio |
 | Uploads | Multer a disco + `/uploads` | Simple para demo; ver riesgos de despliegue |
 | Git | `main` protegida + ramas cortas + PR | Exigencia explícita del PDF |
@@ -110,8 +115,8 @@ todos tocan Flutter, API, pruebas y documentación.
 | Integrante | Puntos | % | Rol |
 | --- | ---: | ---: | --- |
 | Edson Leonardo Sánchez Montalvo | 35 | 34 % | Líder técnico, core Flutter, auth (API y UI), integración y despliegue |
-| Diana Ruth Gutiérrez Márquez | 33 | 32 % | Datos, usuarios/roles/categorías, consulta, perfil y caché |
-| Alonso Herrera Benavides | 34 | 33 % | Esqueleto del backend, núcleo de inspecciones, recursos móviles y panel operador |
+| Diana Ruth Gutiérrez Márquez | 34 | 33 % | Datos, usuarios/roles/categorías, consulta, perfil, caché y pruebas de recursos móviles |
+| Alonso Herrera Benavides | 33 | 32 % | Esqueleto del backend, núcleo de inspecciones, recursos móviles y panel operador |
 
 > **Ajuste del reparto (18 nov):** se asignó el esqueleto del backend a Alonso (A0) y el
 > registro/login con JWT pasó de Diana a Edson (E6) para quitar el cuello de botella en D1→D2.
@@ -131,7 +136,7 @@ todos tocan Flutter, API, pruebas y documentación.
 
 **Extra transversal:** mantiene `README.md` y CI; revisa PRs de Diana y Alonso.
 
-### 4.2 Diana — 33 puntos (D1 8 + D2 6 + D3 8 + D4 6 + D5 3 + D6 2)
+### 4.2 Diana — 34 puntos (D1 8 + D2 6 + D3 8 + D4 6 + D5 3 + D6 2 + A5 1)
 
 | ID | Tarea | Pts | Depende de | Criterio de aceptación |
 | --- | --- | ---: | --- | --- |
@@ -141,10 +146,11 @@ todos tocan Flutter, API, pruebas y documentación.
 | D4 | Detalle Flutter: datos, evidencias, historial y mapa | 6 | D3, A1 | Detalle completo, permisos correctos, historial visible |
 | D5 | Documentación de API/BD, pruebas de validaciones y prueba de comunicación 9.1 | 3 | D2 | `docs/API.md` actualizado; matriz de pruebas firmada; evidencia de la prueba 9.1 |
 | D6 | Perfil y preferencias en Flutter (editar nombre, tema y cerrar sesión) | 2 | E3, D2 | Perfil editable contra `/users/me`; preferencia de tema persiste |
+| A5 | Pruebas de recursos móviles y apoyo en despliegue | 1 | A3, A4 | Evidencia de la prueba 9.4 con el APK oficial en Android físico y la web pública; errores críticos cerrados |
 
 **Extra transversal:** revisa PRs de Edson y Alonso; apoya seed y consultas SQL.
 
-### 4.3 Alonso — 34 puntos
+### 4.3 Alonso — 33 puntos
 
 | ID | Tarea | Pts | Depende de | Criterio de aceptación |
 | --- | --- | ---: | --- | --- |
@@ -153,7 +159,6 @@ todos tocan Flutter, API, pruebas y documentación.
 | A2 | Formulario Flutter crear/editar + validaciones | 6 | E2, A1 | Crea y edita; errores de validación claros; permisos respetados |
 | A3 | Recursos móviles: cámara/galería, geolocalización/mapa, permisos, acelerómetro, gestos y animaciones | 8 | A2 | Evidencia fotográfica, coordenadas, inclinación registrada y demo en Android |
 | A4 | Panel operador: asignar, iniciar, finalizar, cancelar | 6 | A1, D3 | Flujo completo desde UI; regla de negocio visible y aplicada |
-| A5 | Pruebas de recursos móviles y apoyo en despliegue | 1 | A3, A4 | Evidencia de la prueba 9.4; bugs críticos cerrados |
 
 **Extra transversal:** revisa PRs de Edson y Diana; mantiene el mapa y permisos Android.
 
