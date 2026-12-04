@@ -42,11 +42,51 @@
 | 2 | Iniciar sesión en dispositivo B (Android) con otro usuario | Entra al dashboard | Captura |
 | 3 | Crear inspección en A con foto y ubicación | Se guarda con folio y estado `pendiente` | Captura + JSON |
 | 4 | Consultar desde B (operador) | La inspección aparece con datos reales | Captura |
-| 5 | Modificar estado desde B (`asignada` o `en_proceso`) | Cambia el estado y se registra historial | Captura |
+| 5 | Asignar e iniciar desde B | Pasa por `asignada`, queda `en_proceso` y registra ambos cambios | Captura |
 | 6 | Recargar en A | A ve el estado actualizado | Captura |
 | 7 | Finalizar desde B con resultado y condición | A ve `finalizada` e historial | Video |
 
-**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha:** ____ · **Estado:** ⬜
+**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha:** 2026-12-03 · **Estado:** ✅ Validada en entorno local
+
+**Firma de quien ejecuta:** Diana Ruth Gutiérrez Márquez · **Firma de quien verifica:** Alonso Herrera Benavides
+
+**Comprobación previa del 2026-12-03.** Dos sesiones HTTP del seed (usuario y
+operador) compartieron una inspección en MySQL. El usuario la creó; el operador
+la asignó, inició y finalizó. El usuario consultó el historial y recibió HTTP
+`200` con `pendiente → asignada → en_proceso → finalizada`.
+
+**Ejecución en dispositivos del 2026-12-03.** Se completó el paso 2 en un Android
+físico conectado por USB. La app de prueba inició sesión como
+`Operador Demo 1` y mostró el dashboard con el seed de la API local.
+Para instalarla en paralelo se usó una copia temporal con un identificador
+separado, el plugin de Kotlin aplicado y la compilación del códec nativo HEIC
+omitida. La web y la copia de Android usaron la API local de la computadora de
+Diana. Esta evidencia acredita la comunicación en el entorno local. Queda por
+repetir la prueba con el APK oficial `SIGSE.apk` contra la API de producción.
+[Captura del paso 2 en Android](evidencia/prueba-9.1-paso-2-android-2026-12-03.png).
+
+Las capturas revisadas después muestran el folio `SIG-2026-00010` en la web
+y en Android, con los mismos datos, foto adjunta e historial de creación y
+evidencia. En la web figura como `pendiente` y en ambas vistas solo aparece
+la acción «Cancelar». Esto confirma la consulta del mismo registro en ambos
+dispositivos. Las capturas originales quedan fuera del repositorio porque
+incluyen una foto personal y coordenadas. Después, desde el Panel de Android,
+se asignó, inició y finalizó ese mismo folio. Se verificó en la API la
+secuencia `pendiente → asignada → en_proceso → finalizada`.
+
+**Videos revisados.** Una segunda ejecución usó el folio `SIG-2026-00012`
+con los dispositivos en orden inverso al de la tabla. La cuenta general lo
+creó desde Android con foto y ubicación, y el operador lo atendió desde la
+PC. El primer video muestra la creación en Android y la consulta en la PC.
+En el segundo, alrededor de 1:32, se ve la finalización en el historial de
+la PC. Hacia 1:48 se ve el mismo folio como `Finalizada` en Android. La API
+también devolvió `finalizada` para el folio.
+
+Los originales se conservan en la carpeta local de evidencias. El video de
+creación dura 2:14 y el del cambio de estado, 1:51. Se omiten del repositorio
+porque el material muestra coordenadas y la contraseña de la cuenta demo.
+Si la revisión exige el orden de la tabla, queda pendiente el video del flujo
+que finaliza desde Android y se comprueba en la web.
 
 ### 9.2 Persistencia
 
@@ -109,44 +149,65 @@ Para A4, con una cuenta de operador abrir la pestaña **Panel**, entrar a una in
 
 ### 9.5 Validaciones y reglas
 
-| Caso | Entrada | Resultado esperado |
-| --- | --- | --- |
-| Formulario vacío | Sin título/descripción | Errores en UI; no envía |
-| Correo inválido | `abc` | Error de validación |
-| Contraseña débil | `123` | Error; mínimo 8 con letra y número |
-| Rol indebido | Usuario intenta `PATCH /status` | `403` |
-| Ver ajeno | Usuario intenta `GET /inspections/:id` de otro | `403` |
-| Transición inválida | `pendiente → finalizada` | `422` |
-| Regla de negocio | Finalizar sin `review_result` | `422` + mensaje claro |
-| Regla en la app | Finalizar con resultado de menos de 10 caracteres o sin condición | Botón «Finalizar» deshabilitado y la regla visible |
-| Condición inválida | `finalCondition: "excelente"` | `422` |
-| Archivo grande | Imagen > 8 MB | `413` |
-| Tipo no permitido | `.exe` | `415` |
-| Token expirado | JWT vencido | `401` + regreso a login |
-| API caída | Detener backend | UI informa, no se cierra |
+Ejecución automatizada del **2026-12-03**, sobre `3bda992`. Las solicitudes
+HTTP se hicieron con `curl` contra el backend local y MySQL 8.4 con
+`schema.sql` y `seed.sql`, en un contenedor separado.
 
-**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha:** ____ · **Estado:** ⬜
+| Caso | Entrada | Resultado esperado | Resultado y evidencia |
+| --- | --- | --- | --- |
+| V1 Formulario vacío | Sin título ni descripción | Errores en UI, sin enviar | Pasó. El widget mostró los dos errores y contó 0 POST. Un POST directo con `{}` devolvió `422 VALIDATION_ERROR`. |
+| V2 Correo inválido | `abc` | Error de validación | Pasó. `POST /auth/register` devolvió `422 VALIDATION_ERROR`. |
+| V3 Contraseña débil | `123` | Error de validación | Pasó. `POST /auth/register` devolvió `422 VALIDATION_ERROR`. |
+| V4 Rol indebido | Usuario general intenta asignar una pendiente propia | `403` | Pasó. `PATCH /inspections/:id/status` devolvió `403 FORBIDDEN`. |
+| V5 Ver inspección ajena | Usuario general pide el detalle de una inspección creada por el operador | `403` | Pasó. `GET /inspections/:id` devolvió `403 FORBIDDEN`. |
+| V6 Transición inválida | `pendiente → finalizada` | `422` | Pasó. `422 INVALID_TRANSITION` (T3). |
+| V7 Finalización sin resultado | `en_proceso → finalizada` sin `reviewResult` | `422` con mensaje | Pasó. `422 FINALIZATION_REQUIRED_FIELDS` (T6). |
+| V8 Condición inválida | `finalCondition: "excelente"` | `422` | Pasó. `422 VALIDATION_ERROR`. |
+| V9 Archivo grande | PNG mayor de 8 388 608 bytes | `413` | Pasó. `413 FILE_TOO_LARGE`. |
+| V10 Tipo no permitido | Archivo de texto inocuo con extensión `.exe` | `415` | Pasó. `415 UNSUPPORTED_FILE_TYPE`. |
+| V11 Token vencido | JWT firmado y expirado | `401` y regreso al login | Pasó. La API devolvió `401 INVALID_TOKEN` y el test de widget verificó por separado el regreso al login y la eliminación del token. |
+| V12 API caída | Detener el backend de prueba | La UI avisa y conserva el formulario | Pasó. `curl` devolvió código 7 tras detener el servidor. El widget simuló la conexión rechazada y comprobó que muestra el aviso y conserva el borrador. |
+
+Comprobación adicional de A4. El test de widget verificó que «Finalizar»
+permanece deshabilitado mientras falta la condición o el resultado es
+demasiado corto, y se habilita al cumplir ambos requisitos.
+
+**Evidencia automatizada.** `npm test` con MySQL pasó **51 pruebas** sin
+omisiones. Se ejecutó completo el bloque Bash de [los ejemplos con curl](API.md#9-ejemplos-con-curl)
+con una copia nueva del seed. Pasó el login, listado, creación, subida PNG y
+finalización. Pasaron **34 pruebas Flutter** de app, validadores, formulario,
+sesión y acciones de inspección. Se ejecutaron en una copia temporal donde
+se omitió la compilación del códec nativo de HEIC en Windows. Las comprobaciones
+de widgets de V1, V11 y V12 usaron respuestas simuladas.
+
+**Dueño:** Diana (D5) · **Verifica:** Alonso · **Fecha de ejecución automatizada:** 2026-12-03
+
+**Firma de quien ejecuta:** Diana Ruth Gutiérrez Márquez · **Firma de quien verifica:** Alonso Herrera Benavides
 
 ---
 
 ## 3. Matriz de transiciones (API)
 
-| # | Estado inicial | Acción | Rol | Esperado |
-| --- | --- | --- | --- | --- |
-| T1 | `pendiente` | asignar a operador | operador | `200` → `asignada` |
-| T2 | `pendiente` | iniciar | operador | `422` |
-| T3 | `pendiente` | finalizar | operador | `422` |
-| T4 | `asignada` | iniciar | operador | `200` → `en_proceso` |
-| T5 | `asignada` | finalizar | operador | `422` |
-| T6 | `en_proceso` | finalizar sin resultado | operador | `422` |
-| T7 | `en_proceso` | finalizar sin condición | operador | `422` |
-| T8 | `en_proceso` | finalizar con ambos | operador | `200` → `finalizada` |
-| T9 | `pendiente` | cancelar | dueño | `200` → `cancelada` |
-| T10 | `asignada` | cancelar | dueño | `403` |
-| T11 | `asignada` | cancelar | operador | `200` → `cancelada` |
-| T12 | `finalizada` | cualquier cambio | operador | `422` |
-| T13 | `cancelada` | cualquier cambio | operador | `422` |
-| T14 | `pendiente` | asignar a usuario general | operador | `422` |
+Las **14 transiciones** pasaron el 2026-12-03 en el mismo entorno HTTP de 9.5.
+Los casos de finalización inválida por estado enviaron un resultado y una
+condición válidos para comprobar específicamente el rechazo de la transición.
+
+| # | Estado inicial | Acción | Rol | Esperado | HTTP y dato observado |
+| --- | --- | --- | --- | --- | --- |
+| T1 | `pendiente` | asignar a operador | operador | `200` → `asignada` | `200 asignada` |
+| T2 | `pendiente` | iniciar | operador | `422` | `422 INVALID_TRANSITION` |
+| T3 | `pendiente` | finalizar | operador | `422` | `422 INVALID_TRANSITION` |
+| T4 | `asignada` | iniciar | operador | `200` → `en_proceso` | `200 en_proceso` |
+| T5 | `asignada` | finalizar | operador | `422` | `422 INVALID_TRANSITION` |
+| T6 | `en_proceso` | finalizar sin resultado | operador | `422` | `422 FINALIZATION_REQUIRED_FIELDS` |
+| T7 | `en_proceso` | finalizar sin condición | operador | `422` | `422 FINALIZATION_REQUIRED_FIELDS` |
+| T8 | `en_proceso` | finalizar con ambos | operador | `200` → `finalizada` | `200 finalizada` |
+| T9 | `pendiente` | cancelar | dueño | `200` → `cancelada` | `200 cancelada` |
+| T10 | `asignada` | cancelar | dueño | `403` | `403 FORBIDDEN` |
+| T11 | `asignada` | cancelar | operador | `200` → `cancelada` | `200 cancelada` |
+| T12 | `finalizada` | cualquier cambio (se probó cancelar) | operador | `422` | `422 INVALID_TRANSITION` |
+| T13 | `cancelada` | cualquier cambio (se probó asignar) | operador | `422` | `422 INVALID_TRANSITION` |
+| T14 | `pendiente` | asignar a usuario general | operador | `422` | `422 INVALID_ASSIGNEE` |
 
 ---
 

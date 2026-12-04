@@ -32,6 +32,14 @@
 | 21 | Conclusiones | Aprendizajes y trabajo futuro | Todos | — |
 | 22 | Bibliografía | Flutter, Express, MySQL, OWASP, etc. | Edson | — |
 
+### Alcance de la evidencia de la prueba 9.1
+
+El 3 de diciembre de 2026 se comprobó la comunicación entre la web y un teléfono
+Android con la API local de la computadora de Diana. En el teléfono se instaló
+una copia de la app con otro identificador y sin el códec nativo HEIC. La
+validación con el APK oficial `SIGSE.apk` y la API de producción queda pendiente.
+Consulta la [evidencia y los resultados de la prueba 9.1](PRUEBAS.md#91-comunicación-entre-dispositivos).
+
 ### Reglas de redacción
 
 - Explicar **decisiones técnicas**, no solo capturas.
